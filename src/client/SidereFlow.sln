@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Desktop", "SidereFlow.Desktop\SidereFlow.Desktop.csproj", "{6F9DA43C-5C0D-4599-9194-5D14B7934DA1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Database", "SidereFlow.Database\SidereFlow.Database.csproj", "{43098A45-3182-4948-8CF2-D6FCDF06E320}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Infra", "SidereFlow.Infra\SidereFlow.Infra.csproj", "{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6F9DA43C-5C0D-4599-9194-5D14B7934DA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6F9DA43C-5C0D-4599-9194-5D14B7934DA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6F9DA43C-5C0D-4599-9194-5D14B7934DA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6F9DA43C-5C0D-4599-9194-5D14B7934DA1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43098A45-3182-4948-8CF2-D6FCDF06E320}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43098A45-3182-4948-8CF2-D6FCDF06E320}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43098A45-3182-4948-8CF2-D6FCDF06E320}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43098A45-3182-4948-8CF2-D6FCDF06E320}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
