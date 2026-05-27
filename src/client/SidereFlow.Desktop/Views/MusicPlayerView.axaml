@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:SidereFlow.Desktop.ViewModels"
+             mc:Ignorable="d"
+             x:Class="SidereFlow.Desktop.Views.MusicPlayerView"
+             x:DataType="vm:MusicPlayerViewModel"
+             d:DesignWidth="420"
+             d:DesignHeight="640">
+  <Design.DataContext>
+    <vm:MusicPlayerViewModel />
+  </Design.DataContext>
+
+  <Border Padding="24" Background="#111827">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="18">
+      <TextBlock Text="Now Playing"
+                 Foreground="#9CA3AF"
+                 FontSize="14"
+                 HorizontalAlignment="Center"/>
+
+      <Border Grid.Row="1"
+              Width="220"
+              Height="220"
+              CornerRadius="20"
+              Background="#1F2937"
+              HorizontalAlignment="Center">
+        <TextBlock Text="♪"
+                   FontSize="96"
+                   Foreground="#F9FAFB"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
+      </Border>
+
+      <StackPanel Grid.Row="2" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Text="{Binding Title}"
+                   FontSize="28"
+                   FontWeight="SemiBold"
+                   Foreground="#F9FAFB"
+                   TextAlignment="Center"
+                   HorizontalAlignment="Center"/>
+        <TextBlock Text="{Binding Artist}"
+                   FontSize="16"
+                   Foreground="#D1D5DB"
+                   TextAlignment="Center"
+                   HorizontalAlignment="Center"/>
+        <TextBlock Text="{Binding Album}"
+                   FontSize="14"
+                   Foreground="#9CA3AF"
+                   TextAlignment="Center"
+                   HorizontalAlignment="Center"/>
+      </StackPanel>
+
+      <StackPanel Grid.Row="3" Spacing="8">
+        <Slider Minimum="0" Maximum="100" Value="{Binding Progress}"/>
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="{Binding CurrentTime}" Foreground="#9CA3AF"/>
+          <TextBlock Grid.Column="2" Text="{Binding TotalTime}" Foreground="#9CA3AF"/>
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+        <Button Content="⏮" Width="56" Height="56" FontSize="20"/>
+        <Button Content="▶" Width="72" Height="72" FontSize="24"/>
+        <Button Content="⏭" Width="56" Height="56" FontSize="20"/>
+      </StackPanel>
+
+      <StackPanel Grid.Row="5" Spacing="6">
+        <TextBlock Text="Volume" Foreground="#9CA3AF" HorizontalAlignment="Center"/>
+        <Slider Minimum="0" Maximum="100" Value="{Binding Volume}"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>
