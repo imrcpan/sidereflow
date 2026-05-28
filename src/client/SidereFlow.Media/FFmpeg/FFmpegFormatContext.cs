@@ -1,0 +1,63 @@
+﻿using FFmpeg.AutoGen;
+
+namespace SidereFlow.Media.FFmpeg;
+
+internal sealed unsafe class FFmpegFormatContext : IDisposable
+{
+    public readonly AVFormatContext* pointer;
+    public bool disposed;
+
+    public FFmpegFormatContext(string filepath)
+    {
+        AVFormatContext* createdPointer = null;
+        FfmpegError.ThrowIfError(
+            ffmpeg.avformat_open_input(&createdPointer, filepath, null, null),
+            $"open audio source '{filepath}'");
+
+        try
+        {
+            FfmpegError.ThrowIfError(
+                ffmpeg.avformat_find_stream_info(createdPointer, null),
+                $"read stream info for '{filepath}'");
+            pointer = createdPointer;
+        }
+        catch
+        {
+            ffmpeg.avformat_close_input(&createdPointer);
+            throw;
+        }
+    }
+
+    public int FindBestAudioStream(out AVCodec* codec)
+    {
+        AVCodec* codecPointer = null;
+        var streamIndex = ffmpeg.av_find_best_stream(
+            pointer,
+            AVMediaType.AVMEDIA_TYPE_AUDIO,
+            -1,
+            -1,
+            &codecPointer,
+            0);
+        codec = codecPointer;
+        return streamIndex;
+    }
+
+    public AVStream* GetStream(int streamIndex)
+    {
+        return pointer->streams[streamIndex];
+    }
+
+    public int ReadFrame(FFmpegPacket packet)
+    {
+        return ffmpeg.av_read_frame(pointer, packet.pointer);
+    }
+
+    public void Dispose()
+    {
+        if (disposed)
+            return;
+        disposed = true;
+        var ptr = pointer;
+        ffmpeg.avformat_close_input(&ptr);
+    }
+}
