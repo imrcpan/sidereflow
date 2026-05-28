@@ -36,18 +36,11 @@ if (pointer != null)
 
 ---
 
-### 3. `FFmpegAudioBuffer.CopyToManaged` — `sampleCount <= 0` 检查
+### 3. `FFmpegAudioBuffer.CopyToManaged` — `sampleCount <= 0` 检查 ✅ 保留（必要）
 
-**文件：** `FFmpegAudioBuffer.cs:42-43`
+**文件：** `FFmpegAudioBuffer.cs`
 
-```csharp
-if (sampleCount <= 0)
-    return Array.Empty<byte>();
-```
-
-按照设计前提，这个检查应由上游负责。调用方（`FFmpegSwrContext.Convert` 和 `Drain`）在调用前已经检查了 `outputSamples <= 0`，所以这个检查是冗余的。
-
-**影响：** 轻微，每次调用多一次比较，但更重要的是它掩盖了上游的逻辑错误而不是暴露它。
+经验证，`swr_convert` 在 drain 路径下可以合法返回 0（resampler 内部无积压样本），此时 `av_samples_get_buffer_size(0)` 返回 `EINVAL`。这是 FFmpeg API 的正常行为，不是上游逻辑错误，检查属于"上游难以防御的绝对必要"情形，应保留。
 
 ---
 
