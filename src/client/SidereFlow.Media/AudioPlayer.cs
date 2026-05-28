@@ -1,6 +1,6 @@
 ﻿namespace SidereFlow.Media;
 
-public class AudioPlayer
+public class AudioPlayer(string pathAudio, string? pathLyrics)
 {
     
 }

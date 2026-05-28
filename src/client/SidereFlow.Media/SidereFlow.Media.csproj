@@ -12,4 +12,8 @@
       <PackageReference Include="FFmpeg.GPL" Version="20260528.1.0" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Audio\" />
+    </ItemGroup>
+
 </Project>
