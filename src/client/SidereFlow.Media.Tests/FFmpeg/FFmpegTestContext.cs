@@ -37,6 +37,14 @@ public sealed class FFmpegTestContext : IDisposable
     {
         try
         {
+            // On Linux, point AutoGen at the directory containing the .so files
+            // copied next to the test assembly by the build (see .csproj NativeLibs target).
+            if (OperatingSystem.IsLinux())
+            {
+                var assemblyDir = Path.GetDirectoryName(typeof(FFmpegTestContext).Assembly.Location)!;
+                ffmpeg.RootPath = assemblyDir;
+            }
+
             DynamicallyLoadedBindings.Initialize();
             _ = ffmpeg.avutil_version();
         }

@@ -22,4 +22,22 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Copy FFmpeg Linux shared libs to output on Linux so tests can load them via ffmpeg.RootPath -->
+  <PropertyGroup>
+    <FFmpegLinuxLibDir Condition="'$(FFmpegLinuxLibDir)' == ''">/tmp/ffmpeg-n8.1-latest-linux64-gpl-shared-8.1/lib</FFmpegLinuxLibDir>
+  </PropertyGroup>
+  <Target Name="CopyFFmpegLinuxLibs" AfterTargets="Build"
+          Condition="$([MSBuild]::IsOSPlatform('Linux')) AND Exists('$(FFmpegLinuxLibDir)')">
+    <ItemGroup>
+      <_FFmpegSo Include="$(FFmpegLinuxLibDir)/libavutil.so.60;
+                           $(FFmpegLinuxLibDir)/libavcodec.so.62;
+                           $(FFmpegLinuxLibDir)/libavformat.so.62;
+                           $(FFmpegLinuxLibDir)/libswresample.so.6;
+                           $(FFmpegLinuxLibDir)/libswscale.so.9;
+                           $(FFmpegLinuxLibDir)/libavfilter.so.11;
+                           $(FFmpegLinuxLibDir)/libavdevice.so.62" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_FFmpegSo)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>
