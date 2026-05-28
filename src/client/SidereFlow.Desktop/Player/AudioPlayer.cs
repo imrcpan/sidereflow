@@ -1,6 +1,6 @@
 ﻿namespace SidereFlow.Desktop.Player;
 
-public class PlayerCore
+public class AudioPlayer
 {
     
 }

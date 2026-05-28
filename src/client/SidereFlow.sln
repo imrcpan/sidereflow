@@ -6,6 +6,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Database", "Side
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Infra", "SidereFlow.Infra\SidereFlow.Infra.csproj", "{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Media", "SidereFlow.Media\SidereFlow.Media.csproj", "{84EDCAE4-133B-4F57-B4EE-BB95C568901A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6427AE14-F368-4CCF-B5C5-1DDBBF49808B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{84EDCAE4-133B-4F57-B4EE-BB95C568901A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{84EDCAE4-133B-4F57-B4EE-BB95C568901A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{84EDCAE4-133B-4F57-B4EE-BB95C568901A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{84EDCAE4-133B-4F57-B4EE-BB95C568901A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
