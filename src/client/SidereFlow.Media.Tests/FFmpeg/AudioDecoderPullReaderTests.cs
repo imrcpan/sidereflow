@@ -1,4 +1,5 @@
 using FFmpeg.AutoGen;
+using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Tests.FFmpeg;
 

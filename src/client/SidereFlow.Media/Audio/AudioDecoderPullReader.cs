@@ -1,7 +1,7 @@
 using FFmpeg.AutoGen;
 using SidereFlow.Media.FFmpeg;
 
-namespace SidereFlow.Media;
+namespace SidereFlow.Media.Audio;
 
 internal sealed unsafe class AudioDecoderPullReader : IDisposable
 {

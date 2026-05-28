@@ -1,37 +1,19 @@
 using FFmpeg.AutoGen;
 
-namespace SidereFlow.Media;
+namespace SidereFlow.Media.Audio;
 
-public readonly record struct AudioDecoderOutputFormat(
-    int SampleRate,
-    int Channels,
-    AVSampleFormat SampleFormat,
-    int BytesPerSample)
-{
-    public int BlockAlign => Channels * BytesPerSample;
-}
-
-public readonly record struct AudioDecoderChunk(
-    byte[] Buffer,
-    int Offset,
-    int Length,
-    bool IsEndOfStream)
-{
-    public ReadOnlyMemory<byte> Memory => Buffer.AsMemory(Offset, Length);
-
-    public static AudioDecoderChunk EndOfStream { get; } = new(Array.Empty<byte>(), 0, 0, true);
-}
-
-public sealed class AudioDecoderExample : IDisposable
+public sealed class AudioDecoderExample2 : IDisposable
 {
     private readonly AudioDecoderPullReader reader;
+    private byte[] readBuffer;
     private bool disposed;
 
-    public AudioDecoderExample(
+    public AudioDecoderExample2(
         string filepath,
         int outputSampleRate = 48000,
         int outputChannels = 2,
         AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
+        int initialFramesPerRead = 4096,
         string? ffmpegRootPath = null)
     {
         reader = new AudioDecoderPullReader(
@@ -40,6 +22,11 @@ public sealed class AudioDecoderExample : IDisposable
             outputChannels,
             outputSampleFormat,
             ffmpegRootPath);
+
+        if (initialFramesPerRead <= 0)
+            throw new ArgumentOutOfRangeException(nameof(initialFramesPerRead));
+
+        readBuffer = new byte[checked(initialFramesPerRead * OutputFormat.BlockAlign)];
     }
 
     public AudioDecoderOutputFormat OutputFormat => reader.OutputFormat;
@@ -62,16 +49,13 @@ public sealed class AudioDecoderExample : IDisposable
         if (IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
 
-        var buffer = new byte[requestedBytes];
-        var bytesRead = reader.ReadInto(buffer);
+        EnsureBufferCapacity(requestedBytes);
+        var bytesRead = reader.ReadInto(readBuffer.AsSpan(0, requestedBytes));
 
         if (bytesRead == 0 && IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
 
-        if (bytesRead != buffer.Length)
-            Array.Resize(ref buffer, bytesRead);
-
-        return new AudioDecoderChunk(buffer, 0, bytesRead, IsEndOfStream);
+        return new AudioDecoderChunk(readBuffer, 0, bytesRead, IsEndOfStream);
     }
 
     public void Dispose()
@@ -79,14 +63,23 @@ public sealed class AudioDecoderExample : IDisposable
         if (disposed)
             return;
         disposed = true;
+        readBuffer = Array.Empty<byte>();
         reader.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private void EnsureBufferCapacity(int requestedBytes)
+    {
+        if (readBuffer.Length >= requestedBytes)
+            return;
+
+        readBuffer = new byte[requestedBytes];
     }
 
     private void ThrowIfDisposed()
     {
         if (disposed)
-            throw new ObjectDisposedException(nameof(AudioDecoderExample));
+            throw new ObjectDisposedException(nameof(AudioDecoderExample2));
     }
 
     private void ValidateRequestSize(int requestedBytes)

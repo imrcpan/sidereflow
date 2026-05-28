@@ -1,4 +1,4 @@
-﻿namespace SidereFlow.Media;
+﻿namespace SidereFlow.Media.Audio;
 
 internal class AudioOutput
 {
