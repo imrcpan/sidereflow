@@ -5,7 +5,8 @@ namespace SidereFlow.Media.FFmpeg;
 internal sealed unsafe class FFmpegPacket : IDisposable
 {
     public readonly AVPacket* pointer;
-    public bool disposed;
+    private bool disposed;
+    public bool Disposed => disposed;
 
     public FFmpegPacket()
     {

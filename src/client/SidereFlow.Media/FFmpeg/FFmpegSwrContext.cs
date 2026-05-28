@@ -8,7 +8,8 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
     public readonly int outputChannels;
     public readonly int outputSampleRate;
     public readonly AVSampleFormat outputSampleFormat;
-    public bool disposed;
+    private bool disposed;
+    public bool Disposed => disposed;
 
     public FFmpegSwrContext(
         FFmpegCodecContext sourceCodecContext,

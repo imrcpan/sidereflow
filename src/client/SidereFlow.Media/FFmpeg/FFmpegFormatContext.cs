@@ -5,7 +5,8 @@ namespace SidereFlow.Media.FFmpeg;
 internal sealed unsafe class FFmpegFormatContext : IDisposable
 {
     public readonly AVFormatContext* pointer;
-    public bool disposed;
+    private bool disposed;
+    public bool Disposed => disposed;
 
     public FFmpegFormatContext(string filepath)
     {

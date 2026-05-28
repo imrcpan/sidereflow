@@ -10,7 +10,8 @@ internal sealed unsafe class FFmpegAudioBuffer : IDisposable
     public readonly int capacitySamples;
     public readonly AVSampleFormat sampleFormat;
     public int lineSize;
-    public bool disposed;
+    private bool disposed;
+    public bool Disposed => disposed;
 
     public FFmpegAudioBuffer(
         int channels,

@@ -5,7 +5,8 @@ namespace SidereFlow.Media.FFmpeg;
 internal sealed unsafe class FFmpegFrame : IDisposable
 {
     public readonly AVFrame* pointer;
-    public bool disposed;
+    private bool disposed;
+    public bool Disposed => disposed;
 
     public FFmpegFrame()
     {

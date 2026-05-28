@@ -6,13 +6,11 @@
 
 ## 问题
 
-### 1. `FFmpegAudioBuffer` — `disposed` 字段是 `public`
+### 1. `FFmpegAudioBuffer` — `disposed` 字段是 `public` ✅ 已修复
 
 **文件：** `FFmpegAudioBuffer.cs:13`
 
-`disposed` 是 `public bool`，外部可以直接写入，绕过 `Dispose` 的保护逻辑。同样的问题存在于 `FFmpegPacket`、`FFmpegFrame`、`FFmpegCodecContext`、`FFmpegSwrContext`、`FFmpegFormatContext`。
-
-所有这些类的 `disposed` 字段都应该是 `private`。
+`disposed` 已改为 `private`，并新增 `public bool Disposed => disposed;` 只读属性。同样适用于 `FFmpegPacket`、`FFmpegFrame`、`FFmpegCodecContext`、`FFmpegSwrContext`、`FFmpegFormatContext`。
 
 ---
 
