@@ -44,13 +44,14 @@ public sealed unsafe class FFmpegPacketFrameBufferTests
             capacitySamples: 4,
             sampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
 
-        var expected = Enumerable.Range(1, buffer.GetBufferSize(4))
+        const int sampleCount = 4;
+        var expected = Enumerable.Range(1, buffer.GetBufferSize(sampleCount))
             .Select(value => (byte)value)
             .ToArray();
 
         Marshal.Copy(expected, 0, (nint)buffer.pointer[0], expected.Length);
 
-        var copied = buffer.CopyToManaged(4);
+        var copied = buffer.CopyToManaged(sampleCount);
 
         Assert.Equal(expected, copied);
     }

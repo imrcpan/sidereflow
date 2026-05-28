@@ -39,7 +39,7 @@ public sealed unsafe class FFmpegFormatCodecTests
     }
 
     [Fact]
-    public void CodecContext_CanApplyParametersRestoreChannelLayoutAndReceiveFrame()
+    public void CodecContext_EnsureAudioChannelLayout_RestoresFromCodecParameters()
     {
         using var decoder = new OpenedAudioDecoder(context.Mono16kWavePath);
 
@@ -50,13 +50,24 @@ public sealed unsafe class FFmpegFormatCodecTests
 
         Assert.True(decoder.CodecContext.ChannelLayout.nb_channels > 0);
         Assert.Equal(expectedChannels, decoder.CodecContext.ChannelLayout.nb_channels);
+    }
 
-        var receiveBeforeSend = decoder.CodecContext.ReceiveFrame(decoder.Frame);
-        Assert.True(FfmpegError.IsAgain(receiveBeforeSend));
+    [Fact]
+    public void CodecContext_ReceiveFrame_BeforeSendPacket_ReturnsAgain()
+    {
+        using var decoder = new OpenedAudioDecoder(context.Mono16kWavePath);
 
-        var hasFrame = decoder.TryReadNextFrame();
+        var result = decoder.CodecContext.ReceiveFrame(decoder.Frame);
 
-        Assert.True(hasFrame);
+        Assert.True(FfmpegError.IsAgain(result));
+    }
+
+    [Fact]
+    public void CodecContext_CanDecodeFirstFrame()
+    {
+        using var decoder = new OpenedAudioDecoder(context.Mono16kWavePath);
+
+        Assert.True(decoder.TryReadNextFrame());
         Assert.True(decoder.Frame.SampleCount > 0);
         Assert.True(decoder.Frame.SampleRate > 0);
         Assert.True(decoder.Frame.ChannelLayout.nb_channels > 0);

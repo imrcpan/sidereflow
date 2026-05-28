@@ -33,6 +33,7 @@ public sealed class FFmpegErrorPureTests
 [Collection(FFmpegNativeCollection.Name)]
 public sealed class FFmpegErrorNativeTests
 {
+    public FFmpegErrorNativeTests(FFmpegTestContext _) { }
     [Fact]
     public void ThrowIfError_WithFailure_ThrowsFfmpegException()
     {

@@ -13,6 +13,55 @@ public sealed class AudioDecoderPullReaderTests
     }
 
     [Fact]
+    public void Constructor_WithEmptyPath_Throws()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new AudioDecoderPullReader("", 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+    }
+
+    [Fact]
+    public void Constructor_WithNonPositiveSampleRate_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new AudioDecoderPullReader(context.Mono16kWavePath, 0, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+    }
+
+    [Fact]
+    public void Constructor_WithNonPositiveChannels_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new AudioDecoderPullReader(context.Mono16kWavePath, 48000, 0, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+    }
+
+    [Fact]
+    public void ReadInto_WithEmptySpan_ReturnsZero()
+    {
+        using var reader = new AudioDecoderPullReader(
+            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
+
+        Assert.Equal(0, reader.ReadInto(Span<byte>.Empty));
+    }
+
+    [Fact]
+    public void ReadInto_AfterDispose_Throws()
+    {
+        var reader = new AudioDecoderPullReader(
+            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
+        reader.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => reader.ReadInto(new byte[4]));
+    }
+
+    [Fact]
+    public void Dispose_IsIdempotent()
+    {
+        var reader = new AudioDecoderPullReader(
+            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
+        reader.Dispose();
+        reader.Dispose();
+    }
+
+    [Fact]
     public void ReadInto_WithMisalignedDestination_ThrowsArgumentException()
     {
         using var reader = new AudioDecoderPullReader(

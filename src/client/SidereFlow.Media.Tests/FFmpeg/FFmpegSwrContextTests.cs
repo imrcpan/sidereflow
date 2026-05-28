@@ -14,7 +14,7 @@ public sealed class FFmpegSwrContextTests
     }
 
     [Fact]
-    public unsafe void SwrContext_CanConvertDecodedMonoFrameToStereo48kS16()
+    public void SwrContext_CanConvertDecodedMonoFrameToStereo48kS16()
     {
         using var decoder = new OpenedAudioDecoder(context.Mono16kWavePath);
         Assert.True(decoder.TryReadNextFrame());

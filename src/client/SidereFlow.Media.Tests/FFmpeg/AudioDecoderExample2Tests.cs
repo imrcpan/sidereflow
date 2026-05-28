@@ -49,15 +49,50 @@ public sealed class AudioDecoderExample2Tests
 
         Assert.True(chunk.Length > 0);
         Assert.Equal(0, chunk.Length % decoder.OutputFormat.BlockAlign);
-        Assert.Same(chunk.Buffer, decoder.ReadFrames(256).Buffer); // same internal buffer reused
+    }
+
+    [Fact]
+    public void ReadFrames_ReusesInternalBuffer()
+    {
+        using var decoder = new AudioDecoderExample2(context.Mono16kWavePath);
+        var first = decoder.ReadFrames(256);
+        var second = decoder.ReadFrames(256);
+
+        Assert.Same(first.Buffer, second.Buffer);
+    }
+
+    [Fact]
+    public void ReadBytes_WithNonPositiveSize_Throws()
+    {
+        using var decoder = new AudioDecoderExample2(context.Mono16kWavePath);
+        Assert.Throws<ArgumentOutOfRangeException>(() => decoder.ReadBytes(0));
+    }
+
+    [Fact]
+    public void Dispose_IsIdempotent()
+    {
+        var decoder = new AudioDecoderExample2(context.Mono16kWavePath);
+        decoder.Dispose();
+        decoder.Dispose();
+    }
+
+    [Fact]
+    public void ReadBytes_AfterEndOfStream_ReturnsEndOfStream()
+    {
+        using var decoder = new AudioDecoderExample2(context.Mono16kWavePath);
+        while (!decoder.IsEndOfStream)
+            decoder.ReadFrames(512);
+
+        var chunk = decoder.ReadBytes(decoder.OutputFormat.BlockAlign);
+
+        Assert.True(chunk.IsEndOfStream);
+        Assert.Equal(0, chunk.Length);
     }
 
     [Fact]
     public void ReadFrames_BufferGrowsWhenRequestExceedsInitialSize()
     {
-        // initialFramesPerRead=1 forces a tiny initial buffer
         using var decoder = new AudioDecoderExample2(context.Mono16kWavePath, initialFramesPerRead: 1);
-        // request more than initial capacity — should not throw
         var chunk = decoder.ReadFrames(1024);
         Assert.True(chunk.Length > 0);
     }
