@@ -4,7 +4,7 @@ using SidereFlow.Media.FFmpeg;
 namespace SidereFlow.Media.Audio;
 
 /// <summary>
-/// 音频解码核心引擎（internal，由 AudioDecoderExample2 或其他公开 API 包装使用）。
+/// 音频解码核心引擎（internal，由 AudioDecoder 或其他公开 API 包装使用）。
 ///
 /// 职责：将任意格式的音频文件解码并重采样为指定 PCM 格式，通过 ReadInto 以"拉模型"对外输出。
 ///

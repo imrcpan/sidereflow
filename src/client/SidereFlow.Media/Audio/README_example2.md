@@ -1,4 +1,4 @@
-# AudioDecoderExample2 与 AudioDecoderCore
+# AudioDecoder 与 AudioDecoderCore
 
 本文档面向**完全不熟悉 FFmpeg API 的读者**，从零开始解释这两个类的设计、职责与协作方式。
 
@@ -13,9 +13,9 @@
 | 层级 | 类 | 可见性 | 定位 |
 |---|---|---|---|
 | 底层引擎 | `AudioDecoderCore` | `internal` | 直接操作 FFmpeg 包装类，实现"推-拉"解码循环 |
-| 公开 API | `AudioDecoderExample2` | `public` | 对 PullReader 的封装，提供简洁的拉取式接口 + 内部缓冲区复用 |
+| 公开 API | `AudioDecoder` | `public` | 对 PullReader 的封装，提供简洁的拉取式接口 + 内部缓冲区复用 |
 
-`AudioDecoderExample2` 是应用层唯一需要关心的类。`AudioDecoderCore` 是内部实现细节。
+`AudioDecoder` 是应用层唯一需要关心的类。`AudioDecoderCore` 是内部实现细节。
 
 ---
 
@@ -55,7 +55,7 @@ public readonly record struct AudioDecoderChunk(
     bool IsEndOfStream)   // 是否已到达流末尾
 ```
 
-一次读取操作的结果。**重要**：`Buffer` 是共享的（在 `AudioDecoderExample2` 中会被复用），调用方不应长期持有它的引用。如果需要在多次读取之间保留数据，应该拷贝 `Memory`（`Buffer.AsMemory(Offset, Length)`）到自己的缓冲区中。
+一次读取操作的结果。**重要**：`Buffer` 是共享的（在 `AudioDecoder` 中会被复用），调用方不应长期持有它的引用。如果需要在多次读取之间保留数据，应该拷贝 `Memory`（`Buffer.AsMemory(Offset, Length)`）到自己的缓冲区中。
 
 `EndOfStream` 是一个静态单例，表示流已结束：
 
@@ -146,9 +146,9 @@ PullReader 内部维护了一个**状态机**来管理解码循环，核心字�
 
 ---
 
-## `AudioDecoderExample2` — 公开 API + 缓冲区复用
+## `AudioDecoder` — 公开 API + 缓冲区复用
 
-`AudioDecoderExample2` 是应用层使用的**唯一公开类**。它在 `AudioDecoderCore` 之上做了两件事：
+`AudioDecoder` 是应用层使用的**唯一公开类**。它在 `AudioDecoderCore` 之上做了两件事：
 
 1. **简化接口**——将 `ReadInto(Span<byte>)` 的语义封装为更符合直觉的 `ReadFrames(int requestedFrames)` 和 `ReadBytes(int requestedBytes)`。
 2. **缓冲区复用**——内部维护一个 `readBuffer`，在多次读取之间复用，避免每次读取都分配新的托管数组。
@@ -158,7 +158,7 @@ PullReader 内部维护了一个**状态机**来管理解码循环，核心字�
 ### 构造参数
 
 ```csharp
-public AudioDecoderExample2(
+public AudioDecoder(
     string filepath,                          // 音频文件路径
     int outputSampleRate = 48000,             // 目标采样率，默认 48000Hz
     int outputChannels = 2,                   // 目标声道数，默认 2（立体声）
@@ -234,7 +234,7 @@ public AudioDecoderChunk ReadFrames(int requestedFrames)
 ## 典型使用方式
 
 ```csharp
-using var decoder = new AudioDecoderExample2(
+using var decoder = new AudioDecoder(
     "audio.mp3",
     outputSampleRate: 48000,
     outputChannels: 2);
@@ -269,7 +269,7 @@ while (!decoder.IsEndOfStream)
 应用层代码
     │
     ▼
-AudioDecoderExample2  (public, 缓冲区管理 + 参数校验)
+AudioDecoder  (public, 缓冲区管理 + 参数校验)
     │
     ▼
 AudioDecoderCore  (internal, 解码循环状态机 + FFmpeg 资源管理)

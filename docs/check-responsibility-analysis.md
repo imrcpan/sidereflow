@@ -1,4 +1,4 @@
-# AudioDecoderCore / AudioDecoderExample2 校验职责分析
+# AudioDecoderCore / AudioDecoder 校验职责分析
 
 > **状态：已处理完成（Archive）**
 >

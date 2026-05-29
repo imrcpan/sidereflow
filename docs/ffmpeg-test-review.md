@@ -20,7 +20,7 @@
 | 类 | 测试文件 | 覆盖情况 |
 |---|---|---|
 | `AudioDecoderCore` | `AudioDecoderCoreTests.cs` | 部分 — 见下 |
-| `AudioDecoderExample2` | `AudioDecoderExample2Tests.cs` | 部分 — 见下 |
+| `AudioDecoder` | `AudioDecoderTests.cs` | 部分 — 见下 |
 
 **`AudioDecoderCore` 缺失场景：**
 - 构造函数参数校验（空路径、非正 sampleRate/channels、不支持的 sampleFormat）
@@ -28,7 +28,7 @@
 - `Dispose` 幂等性
 - 空 destination span 返回 0
 
-**`AudioDecoderExample2` 缺失场景：**
+**`AudioDecoder` 缺失场景：**
 - `ReadBytes` 在 `IsEndOfStream` 时返回 `EndOfStream`（已到流末再调用）
 - `Dispose` 幂等性
 - `ReadBytes` 负数参数抛 `ArgumentOutOfRangeException`
@@ -61,7 +61,7 @@ if (bytesRead == 0)break;  // ← 应换行
 ### 2. 测试命名不一致
 
 - `FFmpegErrorTests.cs` 中类名为 `FFmpegErrorPureTests` / `FFmpegErrorNativeTests`，但文件名是 `FFmpegErrorTests.cs`，不对应。
-- `AudioDecoderExample2Tests` 中 `ReadFrames_ReturnsDataWithCorrectAlignment` 同时断言了 buffer 复用（`Assert.Same`），将两个独立关注点混入一个测试，应拆分。
+- `AudioDecoderTests` 中 `ReadFrames_ReturnsDataWithCorrectAlignment` 同时断言了 buffer 复用（`Assert.Same`），将两个独立关注点混入一个测试，应拆分。
 
 ### 3. 测试结构问题
 

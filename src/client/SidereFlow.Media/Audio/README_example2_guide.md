@@ -1,8 +1,8 @@
-# AudioDecoderExample2 参考迁移指南
+# AudioDecoder 参考迁移指南
 
-本文档说明如何将 `AudioDecoderExample2` 的设计逻辑**迁移到实际工程上下文**中。
+本文档说明如何将 `AudioDecoder` 的设计逻辑**迁移到实际工程上下文**中。
 
-**前提**：`AudioDecoderExample2` 不是拿来直接用的成品代码，它的设计混合了三种成分：
+**前提**：`AudioDecoder` 不是拿来直接用的成品代码，它的设计混合了三种成分：
 
 1. **通用模式**——在任何音频解码场景都应该保留的设计决策。
 2. **通用模式的具体实现**——模式本身是对的，但实现需要根据上下文调整。
@@ -15,7 +15,7 @@
 ## 一、整体架构：两层分离
 
 ```
-AudioDecoderExample2  ←── 公开 API（应用层直接使用）
+AudioDecoder  ←── 公开 API（应用层直接使用）
         │
         ▼
 AudioDecoderCore  ←── 内部引擎（持有 FFmpeg 资源 + 解码状态机）
@@ -183,7 +183,7 @@ public bool IsEndOfStream { get; }
 
 ```csharp
 // 示例模式的参数（不适合生产）
-new AudioDecoderExample2(filepath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16);
+new AudioDecoder(filepath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16);
 
 // 生产模式：目标格式作为独立对象传入
 var targetFormat = AudioOutputDevice.GetPreferredFormat();

@@ -1,6 +1,6 @@
 # AudioDecoder 架构详解
 
-本文档逐字段、逐函数解读 `AudioDecoderCore`（解码引擎）和 `AudioDecoderExample2`（高层封装），作为正式版开发的参考。
+本文档逐字段、逐函数解读 `AudioDecoderCore`（解码引擎）和 `AudioDecoder`（高层封装），作为正式版开发的参考。
 
 ---
 
@@ -17,7 +17,7 @@
    - [TryDecodeNextChunk](#trydecodenextchunk)
    - [TryReadAndSendPacket](#tryreadandsendpacket)
    - [Dispose](#dispose)
-4. [AudioDecoderExample2 — 高层封装](#audiodecoderexample2--高层封装)
+4. [AudioDecoder — 高层封装](#audiodecoderexample2--高层封装)
    - [字段与构造](#字段与构造)
    - [ReadFrames / ReadBytes](#readframes--readbytes)
    - [EnsureBufferCapacity](#ensurebuffercapacity)
@@ -30,7 +30,7 @@
 ## 整体架构
 
 ```
-AudioDecoderExample2 (public, 高层 API)
+AudioDecoder (public, 高层 API)
   └─ AudioDecoderCore (internal, 解码引擎)
        ├─ FFmpegFormatContext   →  avformat_open_input / av_read_frame
        ├─ FFmpegCodecContext    →  avcodec_send_packet / avcodec_receive_frame
@@ -445,7 +445,7 @@ GC.SuppressFinalize(this);
 
 ---
 
-## AudioDecoderExample2 — 高层封装
+## AudioDecoder — 高层封装
 
 `public sealed class`，实现 `IDisposable`。在 `AudioDecoderCore` 之上提供**复用缓冲区**的读取方式，减少 GC 压力。
 
@@ -458,7 +458,7 @@ GC.SuppressFinalize(this);
 | `disposed` | `bool` | 释放标记 |
 
 ```csharp
-public AudioDecoderExample2(
+public AudioDecoder(
     string filepath,
     int outputSampleRate = 48000,       // 默认 48kHz
     int outputChannels = 2,             // 默认立体声
@@ -535,7 +535,7 @@ private void EnsureBufferCapacity(int requestedBytes)
 ```
 外部调用方
   │
-  ├─ new AudioDecoderExample2(filepath, ...)
+  ├─ new AudioDecoder(filepath, ...)
   │   └─ new AudioDecoderCore(filepath, ...)
   │       ├─ new FFmpegFormatContext(filepath)
   │       │   ├─ avformat_open_input
@@ -670,7 +670,7 @@ private void EnsureBufferCapacity(int requestedBytes)
 
 4. **音量/变速控制**：可在 `FFmpegSwrContext` 层支持设置重采样参数（如 `swr_set_compensation` 做变速）。
 
-5. **BufferPool / ArrayPool**：`AudioDecoderExample2` 的 `readBuffer` 可使用 `ArrayPool<byte>` 替代 `new byte[]`，进一步减少 GC。
+5. **BufferPool / ArrayPool**：`AudioDecoder` 的 `readBuffer` 可使用 `ArrayPool<byte>` 替代 `new byte[]`，进一步减少 GC。
 
 6. **取消令牌**：为 `ReadInto` 添加 `CancellationToken` 支持，允许中断长时间解码。
 

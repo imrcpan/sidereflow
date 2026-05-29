@@ -43,7 +43,7 @@ User then requested alignment with the existing `SidereFlow.Media.FFmpeg` style 
 Refactor result:
 - The original example logic was split into reusable FFmpeg helper wrappers plus a shared pull-reader core.
 - `AudioDecoderExample` became a thin wrapper over the shared reader.
-- Added `AudioDecoderExample2` as a second usage shape that reuses an internal managed buffer to reduce repeated allocations on the caller-facing path.
+- Added `AudioDecoder` as a second usage shape that reuses an internal managed buffer to reduce repeated allocations on the caller-facing path.
 
 ### Shared decoding core added
 - `src/client/SidereFlow.Media/AudioDecoderPullReader.cs`
@@ -71,7 +71,7 @@ Already-existing FFmpeg support files in repo that these now work with:
 ### Example classes after refactor
 - `src/client/SidereFlow.Media/AudioDecoderExample.cs`
   - allocates a fresh managed buffer per call
-- `src/client/SidereFlow.Media/AudioDecoderExample2.cs`
+- `src/client/SidereFlow.Media/AudioDecoder.cs`
   - reuses an internal managed buffer and returns slices over it
   - better fit for callback/output-loop usage when caller immediately copies data out
 
@@ -147,7 +147,7 @@ Test commit:
 ## Files added or changed in this whole task chain
 ### Media implementation / refactor
 - `src/client/SidereFlow.Media/AudioDecoderExample.cs`
-- `src/client/SidereFlow.Media/AudioDecoderExample2.cs`
+- `src/client/SidereFlow.Media/AudioDecoder.cs`
 - `src/client/SidereFlow.Media/AudioDecoderPullReader.cs`
 - `src/client/SidereFlow.Media/FFmpeg/FFmpegFormatContext.cs`
 - `src/client/SidereFlow.Media/FFmpeg/FFmpegCodecContext.cs`
@@ -219,8 +219,8 @@ Note:
 
 ## Recommended next steps for future continuation
 ### If continuing media implementation
-- Hook `AudioDecoderExample2` or `AudioDecoderPullReader` into `AudioOutput` / `AudioPlayer` once playback plumbing is ready.
-- Prefer `AudioDecoderExample2` if the caller consumes the returned chunk immediately and wants to reduce managed allocations.
+- Hook `AudioDecoder` or `AudioDecoderPullReader` into `AudioOutput` / `AudioPlayer` once playback plumbing is ready.
+- Prefer `AudioDecoder` if the caller consumes the returned chunk immediately and wants to reduce managed allocations.
 
 ### If continuing test enablement on Linux
 - Verify actual native library names and versions expected by `FFmpeg.AutoGen 8.1.0`.
@@ -242,6 +242,6 @@ Note:
 If resuming later, the key memory is:
 - A pull-based FFmpeg audio decoder pipeline now exists in `SidereFlow.Media`.
 - The decoder logic is refactored into reusable FFmpeg wrappers and `AudioDecoderPullReader`.
-- `AudioDecoderExample2` is the more allocation-aware example for output-callback usage.
+- `AudioDecoder` is the more allocation-aware example for output-callback usage.
 - A dedicated `SidereFlow.Media.Tests` xUnit project now exists with both pure and native-dependent tests.
 - Native FFmpeg tests currently do not pass on this Linux machine because FFmpeg.AutoGen cannot successfully use a compatible native FFmpeg runtime here.
