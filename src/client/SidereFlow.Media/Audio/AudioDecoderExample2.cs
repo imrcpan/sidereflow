@@ -49,7 +49,8 @@ public sealed class AudioDecoderExample2 : IDisposable
         if (IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
 
-        EnsureBufferCapacity(requestedBytes);
+        if (readBuffer.Length < requestedBytes)
+            readBuffer = new byte[requestedBytes];
         var bytesRead = reader.ReadInto(readBuffer.AsSpan(0, requestedBytes));
 
         if (bytesRead == 0 && IsEndOfStream)
@@ -67,12 +68,4 @@ public sealed class AudioDecoderExample2 : IDisposable
         reader.Dispose();
     }
 
-    private void EnsureBufferCapacity(int requestedBytes)
-    {
-        if (readBuffer.Length >= requestedBytes)
-            return;
-
-        readBuffer = new byte[requestedBytes];
-    }
-    
 }
