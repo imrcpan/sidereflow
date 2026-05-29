@@ -134,15 +134,15 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
 
             // ── 步骤3: 创建并配置解码器上下文 ──
             var audioStream = createdFormatContext.GetStream(selectedAudioStreamIndex);
-            createdCodecContext = new FFmpegCodecContext(codec);               // avcodec_alloc_context3
-            createdCodecContext.ApplyCodecParameters(audioStream->codecpar);   // avcodec_parameters_to_context
+            createdCodecContext = new FFmpegCodecContext(codec); // avcodec_alloc_context3
+            createdCodecContext.ApplyCodecParameters(audioStream->codecpar); // avcodec_parameters_to_context
             createdCodecContext.EnsureAudioChannelLayout(audioStream->codecpar); // 补全可能缺失的声道布局
-            createdCodecContext.Open(codec);                                   // avcodec_open2
+            createdCodecContext.Open(codec); // avcodec_open2
 
             // ── 步骤4: 创建复用的包和帧对象 ──
             // packet 和 frame 在整个解码生命周期中复用同一实例，每次调用覆盖写入
-            createdPacket = new FFmpegPacket();   // av_packet_alloc
-            createdFrame = new FFmpegFrame();     // av_frame_alloc
+            createdPacket = new FFmpegPacket(); // av_packet_alloc
+            createdFrame = new FFmpegFrame(); // av_frame_alloc
 
             // ── 步骤5: 创建重采样器 ──
             // 连接源格式（解码器输出）和目标格式（调用方期望），内部会初始化 SwrContext
@@ -177,7 +177,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
             createdPacket?.Dispose();
             createdCodecContext?.Dispose();
             createdFormatContext?.Dispose();
-            throw;  // 原异常继续向上传播
+            throw; // 原异常继续向上传播
         }
     }
 
@@ -206,6 +206,8 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
     /// <returns>实际填入的字节数</returns>
     public int ReadInto(Span<byte> destination)
     {
+        // Throws errors as C# exceptions to avoid unfriendly native crashes,
+        // as this class bridges the native and upper layers.
         if (disposed)
             throw new ObjectDisposedException(nameof(AudioDecoderCore));
 
@@ -228,11 +230,11 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
             // 优先从 pendingBuffer 中拷贝（上次解码未消费完的剩余数据）
             totalWritten += CopyFromPending(destination[totalWritten..]);
             if (totalWritten >= destination.Length)
-                break;   // 已满足请求量，无需触发新解码
+                break; // 已满足请求量，无需触发新解码
 
             // pending 不够用，触发一次解码循环
             if (!TryDecodeNextChunk())
-                break;   // 解码引擎已耗尽，无更多数据
+                break; // 解码引擎已耗尽，无更多数据
         }
 
         return totalWritten;
@@ -256,11 +258,11 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
         pendingLength = 0;
 
         // 按依赖关系的逆序释放 FFmpeg 资源
-        resampleContext.Dispose();   // swr_free(&swr)
-        frame.Dispose();             // av_frame_free(&frame)
-        packet.Dispose();            // av_packet_free(&packet)
-        codecContext.Dispose();      // avcodec_free_context(&codec_ctx)
-        formatContext.Dispose();     // avformat_close_input(&fmt_ctx)
+        resampleContext.Dispose(); // swr_free(&swr)
+        frame.Dispose(); // av_frame_free(&frame)
+        packet.Dispose(); // av_packet_free(&packet)
+        codecContext.Dispose(); // avcodec_free_context(&codec_ctx)
+        formatContext.Dispose(); // avformat_close_input(&fmt_ctx)
 
         // 抑制终结器：资源已显式释放，不需要 GC 再次触发 Finalize
         GC.SuppressFinalize(this);
@@ -336,7 +338,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
                     // avcodec_receive_frame 会给 frame 内部 buffer 增加引用计数，
                     // 不调 av_frame_unref 会导致原生内存泄漏。
                     // 放在 finally 中确保即使 Convert 抛异常也会执行。
-                    frame.Unref();   // av_frame_unref
+                    frame.Unref(); // av_frame_unref
                 }
 
                 // 重采样后产生了有效数据 → 通知调用方
@@ -378,7 +380,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
             if (!inputExhausted)
             {
                 if (TryReadAndSendPacket())
-                    continue;   // 成功送入了一个包，回到循环开头再尝试接收帧
+                    continue; // 成功送入了一个包，回到循环开头再尝试接收帧
 
                 // TryReadAndSendPacket 返回 false → 文件已读完（av_read_frame 返回 EOF）
                 inputExhausted = true;
@@ -390,10 +392,10 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
             if (!flushPacketSent)
             {
                 FfmpegError.ThrowIfError(
-                    codecContext.SendPacket(null),   // null = flush signal
+                    codecContext.SendPacket(null), // null = flush signal
                     "flush audio decoder");
                 flushPacketSent = true;
-                continue;   // 回到循环开头尝试接收冲刷出的帧
+                continue; // 回到循环开头尝试接收冲刷出的帧
             }
 
             // 4c. 文件读完 + 已发送过 flush → 再次冲刷重采样器获取最后的数据
@@ -453,7 +455,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
                 // 跳过非目标音频流的包（如视频流、字幕流、其他音轨），
                 // 只将属于目标流的音频包送入解码器
                 if (packet.pointer->stream_index != audioStreamIndex)
-                    continue;   // 跳过此包，继续读下一个
+                    continue; // 跳过此包，继续读下一个
 
                 // ── 将音频包送入解码器 ──
                 var sendResult = codecContext.SendPacket(packet);
@@ -474,9 +476,8 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
                 // ★ 关键：无论上述分支走哪条路径（跳过非音频流、SendPacket 成功/失败/异常），
                 // 都必须释放 av_read_frame 为本次 packet 分配的内部缓冲区。
                 // 放在 finally 中保证不会因 continue 或异常而泄漏。
-                packet.Unref();   // av_packet_unref
+                packet.Unref(); // av_packet_unref
             }
         }
     }
-
 }
