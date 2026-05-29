@@ -43,7 +43,9 @@ public sealed class AudioDecoderExample2 : IDisposable
 
     public AudioDecoderChunk ReadBytes(int requestedBytes)
     {
-        ThrowIfDisposed();
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioDecoderExample2));
+
         ValidateRequestSize(requestedBytes);
 
         if (IsEndOfStream)
@@ -74,12 +76,6 @@ public sealed class AudioDecoderExample2 : IDisposable
             return;
 
         readBuffer = new byte[requestedBytes];
-    }
-
-    private void ThrowIfDisposed()
-    {
-        if (disposed)
-            throw new ObjectDisposedException(nameof(AudioDecoderExample2));
     }
 
     private void ValidateRequestSize(int requestedBytes)
