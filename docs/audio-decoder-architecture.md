@@ -1,6 +1,6 @@
 # AudioDecoder 架构详解
 
-本文档逐字段、逐函数解读 `AudioDecoderPullReader`（解码引擎）和 `AudioDecoderExample2`（高层封装），作为正式版开发的参考。
+本文档逐字段、逐函数解读 `AudioDecoderCore`（解码引擎）和 `AudioDecoderExample2`（高层封装），作为正式版开发的参考。
 
 ---
 
@@ -8,7 +8,7 @@
 
 1. [整体架构](#整体架构)
 2. [数据类型](#数据类型)
-3. [AudioDecoderPullReader — 解码引擎](#audiodecoderpullreader--解码引擎)
+3. [AudioDecoderCore — 解码引擎](#audiodecoderpullreader--解码引擎)
    - [FFmpeg 包装器字段](#ffmpeg-包装器字段)
    - [状态字段](#状态字段)
    - [构造函数](#构造函数)
@@ -31,7 +31,7 @@
 
 ```
 AudioDecoderExample2 (public, 高层 API)
-  └─ AudioDecoderPullReader (internal, 解码引擎)
+  └─ AudioDecoderCore (internal, 解码引擎)
        ├─ FFmpegFormatContext   →  avformat_open_input / av_read_frame
        ├─ FFmpegCodecContext    →  avcodec_send_packet / avcodec_receive_frame
        ├─ FFmpegPacket          →  AVPacket 包装
@@ -39,7 +39,7 @@ AudioDecoderExample2 (public, 高层 API)
        └─ FFmpegSwrContext      →  swr_convert (重采样)
 ```
 
-`AudioDecoderPullReader` 是**拉模型（Pull Model）**：调用方按需调用 `ReadInto(Span<byte>)` 拉取指定字节数的 PCM 数据，内部自动处理解封装、解码、重采样。
+`AudioDecoderCore` 是**拉模型（Pull Model）**：调用方按需调用 `ReadInto(Span<byte>)` 拉取指定字节数的 PCM 数据，内部自动处理解封装、解码、重采样。
 
 ---
 
@@ -79,7 +79,7 @@ public readonly record struct AudioDecoderChunk(
 
 ---
 
-## AudioDecoderPullReader — 解码引擎
+## AudioDecoderCore — 解码引擎
 
 `internal sealed unsafe class`，实现 `IDisposable`。整个类的核心职责：将任意格式的音频文件解码并重采样为指定的 PCM 格式，以拉模型对外提供 `ReadInto`。
 
@@ -125,7 +125,7 @@ public readonly record struct AudioDecoderChunk(
 ### 构造函数
 
 ```csharp
-public AudioDecoderPullReader(
+public AudioDecoderCore(
     string filepath,           // 音频文件路径
     int outputSampleRate,      // 目标采样率
     int outputChannels,        // 目标通道数
@@ -447,13 +447,13 @@ GC.SuppressFinalize(this);
 
 ## AudioDecoderExample2 — 高层封装
 
-`public sealed class`，实现 `IDisposable`。在 `AudioDecoderPullReader` 之上提供**复用缓冲区**的读取方式，减少 GC 压力。
+`public sealed class`，实现 `IDisposable`。在 `AudioDecoderCore` 之上提供**复用缓冲区**的读取方式，减少 GC 压力。
 
 ### 字段与构造
 
 | 字段 | 类型 | 作用 |
 |------|------|------|
-| `reader` | `AudioDecoderPullReader` | 底层解码引擎 |
+| `reader` | `AudioDecoderCore` | 底层解码引擎 |
 | `readBuffer` | `byte[]` | 复用的读取缓冲区，按需增长 |
 | `disposed` | `bool` | 释放标记 |
 
@@ -470,7 +470,7 @@ public AudioDecoderExample2(
 构造流程：
 
 ```
-1. new AudioDecoderPullReader(...)  → 初始化整个解码管线
+1. new AudioDecoderCore(...)  → 初始化整个解码管线
 2. 校验 initialFramesPerRead > 0
 3. readBuffer = new byte[initialFramesPerRead × OutputFormat.BlockAlign]
 ```
@@ -545,7 +545,7 @@ private void EnsureBufferCapacity(int requestedBytes)
 外部调用方
   │
   ├─ new AudioDecoderExample2(filepath, ...)
-  │   └─ new AudioDecoderPullReader(filepath, ...)
+  │   └─ new AudioDecoderCore(filepath, ...)
   │       ├─ new FFmpegFormatContext(filepath)
   │       │   ├─ avformat_open_input
   │       │   └─ avformat_find_stream_info

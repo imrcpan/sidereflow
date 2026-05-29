@@ -1,4 +1,4 @@
-# AudioDecoderExample2 与 AudioDecoderPullReader
+# AudioDecoderExample2 与 AudioDecoderCore
 
 本文档面向**完全不熟悉 FFmpeg API 的读者**，从零开始解释这两个类的设计、职责与协作方式。
 
@@ -12,10 +12,10 @@
 
 | 层级 | 类 | 可见性 | 定位 |
 |---|---|---|---|
-| 底层引擎 | `AudioDecoderPullReader` | `internal` | 直接操作 FFmpeg 包装类，实现"推-拉"解码循环 |
+| 底层引擎 | `AudioDecoderCore` | `internal` | 直接操作 FFmpeg 包装类，实现"推-拉"解码循环 |
 | 公开 API | `AudioDecoderExample2` | `public` | 对 PullReader 的封装，提供简洁的拉取式接口 + 内部缓冲区复用 |
 
-`AudioDecoderExample2` 是应用层唯一需要关心的类。`AudioDecoderPullReader` 是内部实现细节。
+`AudioDecoderExample2` 是应用层唯一需要关心的类。`AudioDecoderCore` 是内部实现细节。
 
 ---
 
@@ -65,7 +65,7 @@ public static AudioDecoderChunk EndOfStream { get; } = new(Array.Empty<byte>(), 
 
 ---
 
-## `AudioDecoderPullReader` — 底层解码引擎
+## `AudioDecoderCore` — 底层解码引擎
 
 这是整个音频解码的**核心引擎**。它负责：
 
@@ -148,7 +148,7 @@ PullReader 内部维护了一个**状态机**来管理解码循环，核心字�
 
 ## `AudioDecoderExample2` — 公开 API + 缓冲区复用
 
-`AudioDecoderExample2` 是应用层使用的**唯一公开类**。它在 `AudioDecoderPullReader` 之上做了两件事：
+`AudioDecoderExample2` 是应用层使用的**唯一公开类**。它在 `AudioDecoderCore` 之上做了两件事：
 
 1. **简化接口**——将 `ReadInto(Span<byte>)` 的语义封装为更符合直觉的 `ReadFrames(int requestedFrames)` 和 `ReadBytes(int requestedBytes)`。
 2. **缓冲区复用**——内部维护一个 `readBuffer`，在多次读取之间复用，避免每次读取都分配新的托管数组。
@@ -283,7 +283,7 @@ while (!decoder.IsEndOfStream)
 AudioDecoderExample2  (public, 缓冲区管理 + 参数校验)
     │
     ▼
-AudioDecoderPullReader  (internal, 解码循环状态机 + FFmpeg 资源管理)
+AudioDecoderCore  (internal, 解码循环状态机 + FFmpeg 资源管理)
     │
     ├── FFmpegFormatContext   (打开文件、读包)
     ├── FFmpegCodecContext    (解码器推-拉)

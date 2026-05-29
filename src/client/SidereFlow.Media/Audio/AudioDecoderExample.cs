@@ -24,7 +24,7 @@ public readonly record struct AudioDecoderChunk(
 
 public sealed class AudioDecoderExample : IDisposable
 {
-    private readonly AudioDecoderPullReader reader;
+    private readonly AudioDecoderCore reader;
     private bool disposed;
 
     public AudioDecoderExample(
@@ -34,7 +34,7 @@ public sealed class AudioDecoderExample : IDisposable
         AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
         string? ffmpegRootPath = null)
     {
-        reader = new AudioDecoderPullReader(
+        reader = new AudioDecoderCore(
             filepath,
             outputSampleRate,
             outputChannels,

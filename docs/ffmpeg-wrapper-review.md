@@ -48,7 +48,7 @@ if (pointer != null)
 
 **文件：** `FFmpegSwrContext.cs:56-98`
 
-`Convert` 和 `Drain` 每次都 `new byte[]`，在音频解码的热路径上会产生持续的 GC 压力。这是当前架构的固有问题（`AudioDecoderPullReader` 的 `pendingBuffer` 字段接收这个数组），但值得记录为已知的性能权衡点。
+`Convert` 和 `Drain` 每次都 `new byte[]`，在音频解码的热路径上会产生持续的 GC 压力。这是当前架构的固有问题（`AudioDecoderCore` 的 `pendingBuffer` 字段接收这个数组），但值得记录为已知的性能权衡点。
 
 如果未来需要优化，可以让调用方传入 `Span<byte>` 目标缓冲区，完全消除这里的分配。
 

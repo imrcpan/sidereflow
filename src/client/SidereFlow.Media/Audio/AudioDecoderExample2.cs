@@ -4,7 +4,7 @@ namespace SidereFlow.Media.Audio;
 
 public sealed class AudioDecoderExample2 : IDisposable
 {
-    private readonly AudioDecoderPullReader reader;
+    private readonly AudioDecoderCore reader;
     private byte[] readBuffer;
     private bool disposed;
 
@@ -16,7 +16,7 @@ public sealed class AudioDecoderExample2 : IDisposable
         int initialFramesPerRead = 4096,
         string? ffmpegRootPath = null)
     {
-        reader = new AudioDecoderPullReader(
+        reader = new AudioDecoderCore(
             filepath,
             outputSampleRate,
             outputChannels,

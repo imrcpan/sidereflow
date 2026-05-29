@@ -3,7 +3,7 @@ using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-internal sealed unsafe class AudioDecoderPullReader : IDisposable
+internal sealed unsafe class AudioDecoderCore : IDisposable
 {
     private readonly FFmpegFormatContext formatContext;
     private readonly FFmpegCodecContext codecContext;
@@ -20,7 +20,7 @@ internal sealed unsafe class AudioDecoderPullReader : IDisposable
     private bool endOfStream;
     private bool disposed;
 
-    public AudioDecoderPullReader(
+    public AudioDecoderCore(
         string filepath,
         int outputSampleRate,
         int outputChannels,
@@ -270,6 +270,6 @@ internal sealed unsafe class AudioDecoderPullReader : IDisposable
     private void ThrowIfDisposed()
     {
         if (disposed)
-            throw new ObjectDisposedException(nameof(AudioDecoderPullReader));
+            throw new ObjectDisposedException(nameof(AudioDecoderCore));
     }
 }

@@ -4,11 +4,11 @@ using SidereFlow.Media.Audio;
 namespace SidereFlow.Media.Tests.FFmpeg;
 
 [Collection(FFmpegNativeCollection.Name)]
-public sealed class AudioDecoderPullReaderTests
+public sealed class AudioDecoderCoreTests
 {
     private readonly FFmpegTestContext context;
 
-    public AudioDecoderPullReaderTests(FFmpegTestContext context)
+    public AudioDecoderCoreTests(FFmpegTestContext context)
     {
         this.context = context;
     }
@@ -17,27 +17,27 @@ public sealed class AudioDecoderPullReaderTests
     public void Constructor_WithEmptyPath_Throws()
     {
         Assert.Throws<ArgumentException>(() =>
-            new AudioDecoderPullReader("", 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+            new AudioDecoderCore("", 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
     }
 
     [Fact]
     public void Constructor_WithNonPositiveSampleRate_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new AudioDecoderPullReader(context.Mono16kWavePath, 0, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+            new AudioDecoderCore(context.Mono16kWavePath, 0, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
     }
 
     [Fact]
     public void Constructor_WithNonPositiveChannels_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new AudioDecoderPullReader(context.Mono16kWavePath, 48000, 0, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+            new AudioDecoderCore(context.Mono16kWavePath, 48000, 0, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
     }
 
     [Fact]
     public void ReadInto_WithEmptySpan_ReturnsZero()
     {
-        using var reader = new AudioDecoderPullReader(
+        using var reader = new AudioDecoderCore(
             context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
 
         Assert.Equal(0, reader.ReadInto(Span<byte>.Empty));
@@ -46,7 +46,7 @@ public sealed class AudioDecoderPullReaderTests
     [Fact]
     public void ReadInto_AfterDispose_Throws()
     {
-        var reader = new AudioDecoderPullReader(
+        var reader = new AudioDecoderCore(
             context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
         reader.Dispose();
 
@@ -56,7 +56,7 @@ public sealed class AudioDecoderPullReaderTests
     [Fact]
     public void Dispose_IsIdempotent()
     {
-        var reader = new AudioDecoderPullReader(
+        var reader = new AudioDecoderCore(
             context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
         reader.Dispose();
         reader.Dispose();
@@ -65,7 +65,7 @@ public sealed class AudioDecoderPullReaderTests
     [Fact]
     public void ReadInto_WithMisalignedDestination_ThrowsArgumentException()
     {
-        using var reader = new AudioDecoderPullReader(
+        using var reader = new AudioDecoderCore(
             context.Mono16kWavePath,
             outputSampleRate: 48000,
             outputChannels: 2,
@@ -80,7 +80,7 @@ public sealed class AudioDecoderPullReaderTests
     [Fact]
     public void ReadInto_CanReadSmallChunksUntilEndOfStream()
     {
-        using var reader = new AudioDecoderPullReader(
+        using var reader = new AudioDecoderCore(
             context.Mono16kWavePath,
             outputSampleRate: 48000,
             outputChannels: 2,
@@ -112,7 +112,7 @@ public sealed class AudioDecoderPullReaderTests
     [Fact]
     public void ReadInto_CanReadLargeSingleChunk()
     {
-        using var reader = new AudioDecoderPullReader(
+        using var reader = new AudioDecoderCore(
             context.Stereo48kWavePath,
             outputSampleRate: 48000,
             outputChannels: 2,

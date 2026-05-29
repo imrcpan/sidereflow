@@ -51,7 +51,7 @@ FFmpeg 用 `SwrContext`（Software Resample Context）来执行重采样。它�
 参数边界检查和空指针判断优先由调用方负责。本层只保留**调用方无法合理检查**的校验（例如 FFmpeg API 的返回值错误码）。
 
 具体来说：
-- `FFmpegFormatContext` 不检查 `filepath` 是否为空——调用方 `AudioDecoderPullReader` 在构造时就做了参数校验。
+- `FFmpegFormatContext` 不检查 `filepath` 是否为空——调用方 `AudioDecoderCore` 在构造时就做了参数校验。
 - `FFmpegAudioBuffer.CopyToManaged` 检查 `sampleCount <= 0`——因为 `swr_convert` 在 drain 路径下可以合法返回 0（重采样器内无积压数据），此时若不加判断直接调用 `av_samples_get_buffer_size(0)` 将返回 `EINVAL`。这不是上游错误，而是 FFmpeg API 的正常行为，必须在此处防御。
 
 ### 3. 幂等释放
@@ -211,7 +211,7 @@ FFmpeg 的大部分函数返回 `int`，负数表示错误，非负数表示成�
 
 2. **初始化解码器**——用上一步得到的解码器指针创建 `FFmpegCodecContext`，应用流参数，补全声道布局，打开解码器。
 
-3. **解码循环**（由上层 `AudioDecoderPullReader` 驱动）：
+3. **解码循环**（由上层 `AudioDecoderCore` 驱动）：
    - `formatContext.ReadFrame(packet)` —— 从文件中读出一个压缩包。
    - `codecContext.SendPacket(packet)` —— 将压缩包推入解码器。
    - `codecContext.ReceiveFrame(frame)` —— 从解码器拉取一个解码后的原始帧。
@@ -223,7 +223,7 @@ FFmpeg 的大部分函数返回 `int`，负数表示错误，非负数表示成�
 
 ## 消费者
 
-本命名空间的主要消费者是 `AudioDecoderPullReader`（位于 `SidereFlow.Media.Audio` 命名空间），它将 FFmpeg 的**推-拉解码模型**封装为一个简洁的**拉取式 API**（`ReadInto(Span<byte>)`），供应用层直接使用。
+本命名空间的主要消费者是 `AudioDecoderCore`（位于 `SidereFlow.Media.Audio` 命名空间），它将 FFmpeg 的**推-拉解码模型**封装为一个简洁的**拉取式 API**（`ReadInto(Span<byte>)`），供应用层直接使用。
 
 测试代码位于 `SidereFlow.Media.Tests.FFmpeg` 命名空间，覆盖了各个 wrapper 类的关键路径。
 
@@ -236,6 +236,6 @@ FFmpeg 的大部分函数返回 `int`，负数表示错误，非负数表示成�
 | `FFmpeg.AutoGen` | 8.1.0 | FFmpeg C API 的 C# 自动生成绑定，提供 `ffmpeg.*` 函数入口 |
 | `FFmpeg.GPL` | 20260528.1.0 | FFmpeg 原生动态库（Linux `.so` / Windows `.dll`） |
 
-原生库路径可在运行时通过 `ffmpeg.RootPath` 指定，由上层 `AudioDecoderPullReader` 在构造时设置。
+原生库路径可在运行时通过 `ffmpeg.RootPath` 指定，由上层 `AudioDecoderCore` 在构造时设置。
 
 项目通过 `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` 启用 `unsafe` 代码编译，目标框架为 `net9.0`。

@@ -18,7 +18,7 @@
 AudioDecoderExample2  ←── 公开 API（应用层直接使用）
         │
         ▼
-AudioDecoderPullReader  ←── 内部引擎（持有 FFmpeg 资源 + 解码状态机）
+AudioDecoderCore  ←── 内部引擎（持有 FFmpeg 资源 + 解码状态机）
         │
         ▼
 SidereFlow.Media.FFmpeg 命名空间  ←── 原生包装层
@@ -30,7 +30,7 @@ SidereFlow.Media.FFmpeg 命名空间  ←── 原生包装层
 
 ## 二、PullReader 层：必须保留的设计
 
-`AudioDecoderPullReader` 是整个设计中最值得参考的部分。它解决了 FFmpeg 解码中最复杂的问题：**将异步的推-拉模型封装为同步的拉取式 API**。
+`AudioDecoderCore` 是整个设计中最值得参考的部分。它解决了 FFmpeg 解码中最复杂的问题：**将异步的推-拉模型封装为同步的拉取式 API**。
 
 ### 2.1 内部缓冲 + 状态机
 
@@ -297,14 +297,14 @@ services.AddTransient<IAudioDecoder, AudioDecoder>();
 ```csharp
 public sealed class ProductionAudioDecoder : IDisposable
 {
-    private readonly AudioDecoderPullReader reader;
+    private readonly AudioDecoderCore reader;
     private byte[] readBuffer;
     private bool disposed;
 
     // 生产环境：目标格式从 AudioOutputDevice 获取，而非手动传入 magic number
     public ProductionAudioDecoder(string filepath, AudioFormat targetFormat)
     {
-        reader = new AudioDecoderPullReader(
+        reader = new AudioDecoderCore(
             filepath,
             targetFormat.SampleRate,
             targetFormat.Channels,

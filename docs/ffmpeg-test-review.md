@@ -19,10 +19,10 @@
 
 | 类 | 测试文件 | 覆盖情况 |
 |---|---|---|
-| `AudioDecoderPullReader` | `AudioDecoderPullReaderTests.cs` | 部分 — 见下 |
+| `AudioDecoderCore` | `AudioDecoderCoreTests.cs` | 部分 — 见下 |
 | `AudioDecoderExample2` | `AudioDecoderExample2Tests.cs` | 部分 — 见下 |
 
-**`AudioDecoderPullReader` 缺失场景：**
+**`AudioDecoderCore` 缺失场景：**
 - 构造函数参数校验（空路径、非正 sampleRate/channels、不支持的 sampleFormat）
 - `Dispose` 后调用 `ReadInto` 抛 `ObjectDisposedException`
 - `Dispose` 幂等性
@@ -48,7 +48,7 @@ frame.Dispose();
 frame.Dispose();packet.Dispose();  // ← 应换行
 ```
 
-**`AudioDecoderPullReaderTests.cs`**
+**`AudioDecoderCoreTests.cs`**
 ```csharp
 if (bytesRead == 0)break;  // ← 应换行
 ```
@@ -85,7 +85,7 @@ var expected = Enumerable.Range(1, buffer.GetBufferSize(4))
 
 ### 5. `OpenedAudioDecoder` 的职责边界
 
-`OpenedAudioDecoder` 是测试辅助类，但它的 `TryReadNextFrame` 包含了完整的 packet 读取 + 发送 + 接收循环逻辑，实际上是在重复实现 `AudioDecoderPullReader` 的内部逻辑。这使得测试辅助类本身也需要被信任是正确的，增加了测试的间接性。对于 `FFmpegFormatCodecTests` 和 `FFmpegSwrContextTests` 这类针对底层 wrapper 的测试，直接操作 FFmpeg API 会更清晰。
+`OpenedAudioDecoder` 是测试辅助类，但它的 `TryReadNextFrame` 包含了完整的 packet 读取 + 发送 + 接收循环逻辑，实际上是在重复实现 `AudioDecoderCore` 的内部逻辑。这使得测试辅助类本身也需要被信任是正确的，增加了测试的间接性。对于 `FFmpegFormatCodecTests` 和 `FFmpegSwrContextTests` 这类针对底层 wrapper 的测试，直接操作 FFmpeg API 会更清晰。
 
 ### 6. `FFmpegTestContext.EnsureNativeLibrariesAvailable` 的 `static` 设计
 
