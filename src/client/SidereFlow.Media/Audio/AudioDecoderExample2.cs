@@ -48,7 +48,6 @@ public sealed class AudioDecoderExample2 : IDisposable
         if (IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
 
-        // TODO
         if (readBuffer.Length < requestedBytes)
             readBuffer = new byte[requestedBytes];
 
