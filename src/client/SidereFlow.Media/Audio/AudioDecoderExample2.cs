@@ -43,8 +43,9 @@ public sealed class AudioDecoderExample2 : IDisposable
 
     public AudioDecoderChunk ReadBytes(int requestedBytes)
     {
-        ValidateRequestSize(requestedBytes);
-
+        if (requestedBytes <= 0)
+            throw new ArgumentOutOfRangeException(nameof(requestedBytes));
+        
         if (IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
 
@@ -62,9 +63,8 @@ public sealed class AudioDecoderExample2 : IDisposable
         if (disposed)
             return;
         disposed = true;
-        readBuffer = Array.Empty<byte>();
+        readBuffer = [];
         reader.Dispose();
-        GC.SuppressFinalize(this);
     }
 
     private void EnsureBufferCapacity(int requestedBytes)
@@ -74,10 +74,5 @@ public sealed class AudioDecoderExample2 : IDisposable
 
         readBuffer = new byte[requestedBytes];
     }
-
-    private void ValidateRequestSize(int requestedBytes)
-    {
-        if (requestedBytes <= 0)
-            throw new ArgumentOutOfRangeException(nameof(requestedBytes));
-    }
+    
 }
