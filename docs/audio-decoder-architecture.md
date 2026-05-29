@@ -463,7 +463,7 @@ public AudioDecoderExample2(
     int outputSampleRate = 48000,       // 默认 48kHz
     int outputChannels = 2,             // 默认立体声
     AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,  // 默认 16-bit
-    int initialFramesPerRead = 4096,    // 初始缓冲区大小（帧数）
+    int initBufferFrames = 4096,    // 初始缓冲区大小（帧数）
     string? ffmpegRootPath = null)
 ```
 
@@ -471,8 +471,8 @@ public AudioDecoderExample2(
 
 ```
 1. new AudioDecoderCore(...)  → 初始化整个解码管线
-2. 校验 initialFramesPerRead > 0
-3. readBuffer = new byte[initialFramesPerRead × OutputFormat.BlockAlign]
+2. 校验 initBufferFrames > 0
+3. readBuffer = new byte[initBufferFrames × OutputFormat.BlockAlign]
 ```
 
 ### ReadFrames / ReadBytes

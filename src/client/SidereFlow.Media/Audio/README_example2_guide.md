@@ -329,5 +329,5 @@ public sealed class ProductionAudioDecoder : IDisposable
 
 核心改动只有三处：
 1. 构造参数从"裸值"变为"格式对象"。
-2. 初始缓冲区从 `initialFramesPerRead` 变为基于业务常量。
+2. 初始缓冲区从 `initBufferFrames` 变为基于业务常量。
 3. 返回拷贝语义的 `AudioBuffer`，避免内部缓冲区共享带来的并发陷阱。

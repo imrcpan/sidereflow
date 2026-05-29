@@ -163,14 +163,14 @@ public AudioDecoderExample2(
     int outputSampleRate = 48000,             // 目标采样率，默认 48000Hz
     int outputChannels = 2,                   // 目标声道数，默认 2（立体声）
     AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,  // 默认 16 位整型
-    int initialFramesPerRead = 4096,          // 初始缓冲区大小（采样帧数），默认 4096
+    int initBufferFrames = 4096,          // 初始缓冲区大小（采样帧数），默认 4096
     string? ffmpegRootPath = null)            // 原生库路径，可选
 ```
 
 **缓冲区初始大小的计算**：
 
 ```csharp
-readBuffer = new byte[checked(initialFramesPerRead * OutputFormat.BlockAlign)];
+readBuffer = new byte[checked(initBufferFrames * OutputFormat.BlockAlign)];
 ```
 
 使用 `checked` 确保乘法溢出会抛异常而不是静默截断。例如默认 4096 帧 × 立体声 16 位的 BlockAlign = 4 → 初始缓冲区为 16384 字节。
