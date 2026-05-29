@@ -153,18 +153,7 @@ PullReader 内部维护了一个**状态机**来管理解码循环，核心字�
 1. **简化接口**——将 `ReadInto(Span<byte>)` 的语义封装为更符合直觉的 `ReadFrames(int requestedFrames)` 和 `ReadBytes(int requestedBytes)`。
 2. **缓冲区复用**——内部维护一个 `readBuffer`，在多次读取之间复用，避免每次读取都分配新的托管数组。
 
-### 与 `AudioDecoderExample` 的区别
-
-命名空间中有两个 Example 类，它们的区别是核心设计决策的体现：
-
-| | `AudioDecoderExample` | `AudioDecoderExample2` |
-|---|---|---|
-| 缓冲区策略 | **每次分配新 `byte[]`** | **预分配并复用一个 `byte[]`** |
-| `ReadBytes` 行为 | `new byte[requestedBytes]` → `ReadInto` → 若不足则 `Array.Resize` | 复用 `readBuffer`，只在需要时扩容 |
-| GC 压力 | 高（热路径上持续分配） | 低（只分配一次或少量扩容） |
-| 内存使用 | 可能浪费（`Array.Resize` 会创建新数组） | 更可控（缓冲区只增不减） |
-
-`Example` 是概念验证（API 更"纯"，每次返回独立数组），`Example2` 是性能优化版（减少 GC 压力）。项目选择以 `Example2` 为最终公开 API。
+`Example2` 是目前唯一的公开 API。它采用**缓冲区复用**策略——内部维护一个 `readBuffer`，在多次读取之间复用，只在需要时扩容（惰性扩容、只增不减）。这避免了每次读取都分配新的托管数组，在热路径上显著减少了 GC 压力。
 
 ### 构造参数
 

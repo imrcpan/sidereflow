@@ -475,15 +475,6 @@ public AudioDecoderExample2(
 3. readBuffer = new byte[initialFramesPerRead × OutputFormat.BlockAlign]
 ```
 
-**与 AudioDecoderExample 的区别**：
-
-| | Example | Example2 |
-|------|------|------|
-| 每次 ReadBytes 分配 | 每次都 new byte[] | 复用 readBuffer，仅在不够时扩容 |
-| GC 压力 | 高（每次调用都分配） | 低（buffer 复用） |
-| Chunk.Buffer 语义 | 每次是全新数组，消费者可持有 | **被下次调用覆盖**，消费者必须立即消费或拷贝 |
-| 适用场景 | 简单用例、一次性读取 | 高频读取、生产环境 |
-
 ### ReadFrames / ReadBytes
 
 ```csharp

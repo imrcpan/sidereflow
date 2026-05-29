@@ -198,7 +198,7 @@ var decoder = new AudioDecoder(filepath, targetFormat);
 
 **迁移时**：如果调用方是同步的（播放器回调、当前线程处理），保持共享语义。如果调用方是异步的（队列、Pipeline），有两个选择：
 
-- 拷贝语义：`ReadFrames` 返回新的 `byte[]`（退化为 `AudioDecoderExample` 的行为）。
+- 拷贝语义：`ReadFrames` 返回新的 `byte[]`（每次分配独立数组）。
 - 双缓冲 + 交换：维护两个内部缓冲区，正在消费的和正在写入的互换，类似于图形编程中的 front buffer / back buffer。
 
 ### 3.6 `ffmpegRootPath` 的全局性
@@ -238,18 +238,9 @@ services.AddTransient<IAudioDecoder, AudioDecoder>();
 
 ---
 
-## 五、Example vs Example2：如何选择起点
+## 五、缓冲区分配策略
 
-两个 Example 类的核心差异就是**缓冲区分配策略**：
-
-| | Example | Example2 |
-|---|---|---|
-| 每次 ReadBytes 的分配 | 1 次 `new byte[]` | 0 次（复用），扩容时才分配 |
-| Array.Resize | 可能触发 | 不触发 |
-| 返回的 Buffer 所有权 | 调用方独占（独立数组） | Example2 内部共享 |
-| 适用场景 | 原型验证、一次性批量读取 | 持续流式读取、热路径 |
-
-**迁移建议**：始终从 Example2 出发。Example 的"每次返回独立数组"虽然在异步场景下更安全，但它的 GC 压力是固有缺陷。如果异步消费是刚需，在 Example2 基础上加双缓冲，而不是退回 Example。
+Example2 的缓冲区复用（惰性扩容、只增不减）是推荐策略。如果异步消费场景需要独立数组，在 Example2 基础上加拷贝或双缓冲，而不是退回到每次分配新数组。
 
 ---
 
