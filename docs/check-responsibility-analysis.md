@@ -224,11 +224,11 @@ if (IsEndOfStream)
 
 ### Example2 构造函数
 
-#### ⑬ `initialFramesPerRead <= 0`（Example2:26-27）
+#### ⑬ `initBufferFrames <= 0`（Example2:26-27）
 
 ```csharp
-if (initialFramesPerRead <= 0)
-    throw new ArgumentOutOfRangeException(nameof(initialFramesPerRead));
+if (initBufferFrames <= 0)
+    throw new ArgumentOutOfRangeException(nameof(initBufferFrames));
 ```
 
 | 维度 | 分析 |
@@ -256,7 +256,7 @@ if (initialFramesPerRead <= 0)
 | ⑩ | Example2 ReadBytes | `bytes <= 0` | **热路径** | **保留** — 自身 API |
 | ⑪ | Example2 ReadBytes | BlockAlign | **热路径** | ✅ **已移除** — 与 ⑧ 重复 |
 | ⑫ | Example2 ReadBytes | IsEndOfStream | **热路径** | **保留** — 快速路径优化 |
-| ⑬ | Example2 ctor | `initialFramesPerRead > 0` | 初始化 | **保留** — 自身参数 |
+| ⑬ | Example2 ctor | `initBufferFrames > 0` | 初始化 | **保留** — 自身参数 |
 
 ---
 

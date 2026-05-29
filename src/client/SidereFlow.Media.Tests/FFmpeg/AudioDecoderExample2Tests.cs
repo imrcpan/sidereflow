@@ -17,7 +17,7 @@ public sealed class AudioDecoderExample2Tests
     public void Constructor_WithNonPositiveInitialFrames_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new AudioDecoderExample2(context.Mono16kWavePath, initialFramesPerRead: 0));
+            new AudioDecoderExample2(context.Mono16kWavePath, initBufferFrames: 0));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class AudioDecoderExample2Tests
     [Fact]
     public void ReadFrames_BufferGrowsWhenRequestExceedsInitialSize()
     {
-        using var decoder = new AudioDecoderExample2(context.Mono16kWavePath, initialFramesPerRead: 1);
+        using var decoder = new AudioDecoderExample2(context.Mono16kWavePath, initBufferFrames: 1);
         var chunk = decoder.ReadFrames(1024);
         Assert.True(chunk.Length > 0);
     }

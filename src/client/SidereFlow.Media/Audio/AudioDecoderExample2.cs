@@ -13,7 +13,7 @@ public sealed class AudioDecoderExample2 : IDisposable
             int outputSampleRate = 48000,
             int outputChannels = 2,
             AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
-            int initialFramesPerRead = 4096,
+            int initBufferFrames = 4096,
             string? ffmpegRootPath = null)
         // TODO:
         // fix: remove ffmpegRootPath, use fixed path
@@ -25,10 +25,10 @@ public sealed class AudioDecoderExample2 : IDisposable
             outputSampleFormat,
             ffmpegRootPath);
 
-        if (initialFramesPerRead <= 0)
-            throw new ArgumentOutOfRangeException(nameof(initialFramesPerRead));
+        if (initBufferFrames <= 0)
+            throw new ArgumentOutOfRangeException(nameof(initBufferFrames));
 
-        readBuffer = new byte[checked(initialFramesPerRead * OutputFormat.BlockAlign)];
+        readBuffer = new byte[checked(initBufferFrames * OutputFormat.BlockAlign)];
     }
 
     public AudioDecoderOutputFormat OutputFormat => reader.OutputFormat;
