@@ -9,12 +9,14 @@ public sealed class AudioDecoderExample2 : IDisposable
     private bool disposed;
 
     public AudioDecoderExample2(
-        string filepath,
-        int outputSampleRate = 48000,
-        int outputChannels = 2,
-        AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
-        int initialFramesPerRead = 4096,
-        string? ffmpegRootPath = null)
+            string filepath,
+            int outputSampleRate = 48000,
+            int outputChannels = 2,
+            AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
+            int initialFramesPerRead = 4096,
+            string? ffmpegRootPath = null)
+        // TODO:
+        // fix: remove ffmpegRootPath, use fixed path
     {
         reader = new AudioDecoderCore(
             filepath,
@@ -42,13 +44,14 @@ public sealed class AudioDecoderExample2 : IDisposable
     {
         if (requestedBytes <= 0)
             throw new ArgumentOutOfRangeException(nameof(requestedBytes));
-        
+
         if (IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
 
+        // TODO
         if (readBuffer.Length < requestedBytes)
             readBuffer = new byte[requestedBytes];
-        
+
         var bytesRead = reader.ReadInto(readBuffer.AsSpan(0, requestedBytes));
 
         if (bytesRead == 0 && IsEndOfStream)
@@ -65,5 +68,4 @@ public sealed class AudioDecoderExample2 : IDisposable
         readBuffer = [];
         reader.Dispose();
     }
-
 }

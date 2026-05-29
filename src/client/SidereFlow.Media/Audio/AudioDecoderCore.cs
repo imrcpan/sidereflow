@@ -85,6 +85,8 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
         int outputChannels,
         AVSampleFormat outputSampleFormat,
         string? ffmpegRootPath)
+    // TODO:
+    // fix: remove ffmpegRootPath, use fixed path
     {
         // ── 参数校验 ──
         // 只有调用方无法合理检查的边界才在此处校验；
