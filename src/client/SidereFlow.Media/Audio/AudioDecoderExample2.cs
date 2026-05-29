@@ -35,9 +35,6 @@ public sealed class AudioDecoderExample2 : IDisposable
 
     public AudioDecoderChunk ReadFrames(int requestedFrames)
     {
-        if (requestedFrames <= 0)
-            throw new ArgumentOutOfRangeException(nameof(requestedFrames));
-
         return ReadBytes(checked(requestedFrames * OutputFormat.BlockAlign));
     }
 
@@ -51,6 +48,7 @@ public sealed class AudioDecoderExample2 : IDisposable
 
         if (readBuffer.Length < requestedBytes)
             readBuffer = new byte[requestedBytes];
+        
         var bytesRead = reader.ReadInto(readBuffer.AsSpan(0, requestedBytes));
 
         if (bytesRead == 0 && IsEndOfStream)
