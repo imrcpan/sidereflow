@@ -206,7 +206,8 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
     /// <returns>实际填入的字节数</returns>
     public int ReadInto(Span<byte> destination)
     {
-        ThrowIfDisposed();
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioDecoderCore));
 
         // 空目标：直接返回 0，不做任何操作
         if (destination.Length == 0)
@@ -478,13 +479,4 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
         }
     }
 
-    /// <summary>
-    /// 检查是否已释放，若是则抛出 ObjectDisposedException。
-    /// 每个公开方法在访问原生资源前都需调用此检查。
-    /// </summary>
-    private void ThrowIfDisposed()
-    {
-        if (disposed)
-            throw new ObjectDisposedException(nameof(AudioDecoderCore));
-    }
 }
