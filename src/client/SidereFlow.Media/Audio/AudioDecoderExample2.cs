@@ -79,9 +79,5 @@ public sealed class AudioDecoderExample2 : IDisposable
     {
         if (requestedBytes <= 0)
             throw new ArgumentOutOfRangeException(nameof(requestedBytes));
-        if (requestedBytes % OutputFormat.BlockAlign != 0)
-            throw new ArgumentException(
-                $"Requested bytes must align with block size {OutputFormat.BlockAlign}.",
-                nameof(requestedBytes));
     }
 }

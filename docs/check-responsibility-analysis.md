@@ -1,5 +1,10 @@
 # AudioDecoderCore / AudioDecoderExample2 校验职责分析
 
+> **状态：已处理完成（Archive）**
+>
+> 处理结果：移除 ⑪（Example2 的 BlockAlign 重复校验），其余全部保留。
+> 详见 commit 历史。
+
 按"只检查上层无法检查的，不为上层兜底"原则，逐条审查两个文件中所有校验的归属。
 
 ---
@@ -249,7 +254,7 @@ if (initialFramesPerRead <= 0)
 | ⑧ | Core ReadInto | BlockAlign | **热路径** | **保留** — Core 自身接口契约 |
 | ⑨ | Example2 ReadFrames | `frames <= 0` | **热路径** | **保留** — 自身 API |
 | ⑩ | Example2 ReadBytes | `bytes <= 0` | **热路径** | **保留** — 自身 API |
-| ⑪ | Example2 ReadBytes | BlockAlign | **热路径** | **可移除** — 与 ⑧ 重复，且位于热路径 |
+| ⑪ | Example2 ReadBytes | BlockAlign | **热路径** | ✅ **已移除** — 与 ⑧ 重复 |
 | ⑫ | Example2 ReadBytes | IsEndOfStream | **热路径** | **保留** — 快速路径优化 |
 | ⑬ | Example2 ctor | `initialFramesPerRead > 0` | 初始化 | **保留** — 自身参数 |
 
