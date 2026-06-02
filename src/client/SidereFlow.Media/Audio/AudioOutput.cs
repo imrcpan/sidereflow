@@ -1,16 +1,16 @@
 using System.Runtime.InteropServices;
 using FFmpeg.AutoGen;
+using SDL2;
 
 namespace SidereFlow.Media.Audio;
 
-internal sealed unsafe class AudioOutput : IDisposable
+internal sealed class AudioOutput : IDisposable
 {
     private const int DefaultPreferredSampleRate = 48000;
     private const int DefaultPreferredChannels = 2;
     private const ushort DefaultDeviceBufferFrames = 4096;
     private const int DefaultTargetQueueMilliseconds = 120;
     private const int DefaultPollMilliseconds = 8;
-    private const uint SdlInitAudio = 0x00000010;
 
     private static readonly object SdlAudioInitLock = new();
     private static int sdlAudioReferenceCount;
@@ -21,8 +21,13 @@ internal sealed unsafe class AudioOutput : IDisposable
     private readonly uint deviceId;
     private readonly AudioDecoderOutputFormat outputFormat;
     private readonly int minReadBytes;
-    private readonly int targetQueuedBytes;
+    private readonly int targetBufferedBytes;
+    private readonly SDL.SDL_AudioCallback audioCallback;
 
+    private byte[] bufferedAudio = [];
+    private int bufferedOffset;
+    private int bufferedLength;
+    private byte[] silenceBuffer = [];
     private bool stopped;
     private bool disposed;
 
@@ -58,22 +63,24 @@ internal sealed unsafe class AudioOutput : IDisposable
 
         RetainSdlAudioSubsystem();
 
+        audioCallback = OnAudioCallback;
+
         uint createdDeviceId = 0;
         AudioDecoder? createdDecoder = null;
 
         try
         {
-            var desiredSpec = new SdlAudioSpec
+            var desiredSpec = new SDL.SDL_AudioSpec
             {
                 freq = preferredSampleRate,
                 format = sdlSampleFormat,
                 channels = (byte)preferredChannels,
                 samples = deviceBufferFrames,
-                callback = nint.Zero,
-                userdata = nint.Zero,
+                callback = audioCallback,
+                userdata = IntPtr.Zero,
             };
 
-            createdDeviceId = SdlNative.OpenAudioDevice(deviceName, 0, ref desiredSpec, out var obtainedSpec, 0);
+            createdDeviceId = SDL.SDL_OpenAudioDevice(deviceName!, 0, ref desiredSpec, out var obtainedSpec, 0);
             if (createdDeviceId == 0)
                 throw CreateSdlException("open audio output device");
 
@@ -93,14 +100,14 @@ internal sealed unsafe class AudioOutput : IDisposable
                 outputSampleFormat,
                 bytesPerSample);
             minReadBytes = AlignToBlock(Math.Max(outputFormat.BlockAlign, checked((int)obtainedSpec.samples * outputFormat.BlockAlign)));
-            targetQueuedBytes = AlignToBlock(Math.Max(minReadBytes, CalculateBufferedBytes(outputFormat, targetQueueMilliseconds)));
+            targetBufferedBytes = AlignToBlock(Math.Max(minReadBytes, CalculateBufferedBytes(outputFormat, targetQueueMilliseconds)));
         }
         catch
         {
             createdDecoder?.Dispose();
 
             if (createdDeviceId != 0)
-                SdlNative.CloseAudioDevice(createdDeviceId);
+                SDL.SDL_CloseAudioDevice(createdDeviceId);
 
             ReleaseSdlAudioSubsystem();
             throw;
@@ -115,8 +122,11 @@ internal sealed unsafe class AudioOutput : IDisposable
     {
         get
         {
-            ThrowIfDisposed();
-            return SdlNative.GetQueuedAudioSize(deviceId) > 0;
+            lock (stateLock)
+            {
+                ThrowIfDisposed();
+                return bufferedLength > 0;
+            }
         }
     }
 
@@ -126,7 +136,7 @@ internal sealed unsafe class AudioOutput : IDisposable
         {
             ThrowIfDisposed();
             ThrowIfStopped();
-            SdlNative.PauseAudioDevice(deviceId, 0);
+            SDL.SDL_PauseAudioDevice(deviceId, 0);
         }
     }
 
@@ -135,7 +145,7 @@ internal sealed unsafe class AudioOutput : IDisposable
         lock (stateLock)
         {
             ThrowIfDisposed();
-            SdlNative.PauseAudioDevice(deviceId, 1);
+            SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
     }
 
@@ -147,8 +157,9 @@ internal sealed unsafe class AudioOutput : IDisposable
                 return;
 
             stopped = true;
-            SdlNative.PauseAudioDevice(deviceId, 1);
-            SdlNative.ClearQueuedAudio(deviceId);
+            bufferedOffset = 0;
+            bufferedLength = 0;
+            SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
     }
 
@@ -157,20 +168,28 @@ internal sealed unsafe class AudioOutput : IDisposable
         ThrowIfDisposed();
         ThrowIfStopped();
 
-        var queuedBytes = checked((int)SdlNative.GetQueuedAudioSize(deviceId));
-        if (queuedBytes >= targetQueuedBytes)
-            return true;
+        int bufferedBytes;
+        lock (stateLock)
+        {
+            bufferedBytes = bufferedLength;
+            if (bufferedBytes >= targetBufferedBytes)
+                return true;
+        }
 
         if (decoder.IsEndOfStream)
-            return queuedBytes > 0;
+        {
+            lock (stateLock)
+                return bufferedLength > 0;
+        }
 
-        var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetQueuedBytes - queuedBytes));
+        var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
         var chunk = decoder.ReadBytes(bytesToRead);
 
         if (chunk.Length > 0)
-            QueueChunk(chunk);
+            AppendChunk(chunk.Buffer, chunk.Offset, chunk.Length);
 
-        return !chunk.IsEndOfStream || SdlNative.GetQueuedAudioSize(deviceId) > 0;
+        lock (stateLock)
+            return !chunk.IsEndOfStream || bufferedLength > 0;
     }
 
     public void PlayToEnd(CancellationToken cancellationToken = default)
@@ -209,12 +228,21 @@ internal sealed unsafe class AudioOutput : IDisposable
         if (disposed)
             return;
 
-        disposed = true;
-        stopped = true;
+        lock (stateLock)
+        {
+            if (disposed)
+                return;
 
-        SdlNative.PauseAudioDevice(deviceId, 1);
-        SdlNative.ClearQueuedAudio(deviceId);
-        SdlNative.CloseAudioDevice(deviceId);
+            disposed = true;
+            stopped = true;
+            bufferedAudio = [];
+            bufferedOffset = 0;
+            bufferedLength = 0;
+            silenceBuffer = [];
+            SDL.SDL_PauseAudioDevice(deviceId, 1);
+        }
+
+        SDL.SDL_CloseAudioDevice(deviceId);
         decoder.Dispose();
         ReleaseSdlAudioSubsystem();
         GC.SuppressFinalize(this);
@@ -251,15 +279,15 @@ internal sealed unsafe class AudioOutput : IDisposable
     private static ushort GetSdlAudioFormat(AVSampleFormat sampleFormat)
     {
         if (ffmpeg.av_sample_fmt_is_planar(sampleFormat) != 0)
-            throw new NotSupportedException($"Planar audio format '{sampleFormat}' is not supported by SDL queued audio.");
+            throw new NotSupportedException($"Planar audio format '{sampleFormat}' is not supported by SDL2-CS audio output.");
 
         return sampleFormat switch
         {
-            AVSampleFormat.AV_SAMPLE_FMT_U8 => SdlNative.AudioU8,
-            AVSampleFormat.AV_SAMPLE_FMT_S16 => SdlNative.AudioS16Sys,
-            AVSampleFormat.AV_SAMPLE_FMT_S32 => SdlNative.AudioS32Sys,
-            AVSampleFormat.AV_SAMPLE_FMT_FLT => SdlNative.AudioF32Sys,
-            _ => throw new NotSupportedException($"Audio format '{sampleFormat}' is not supported by SDL audio output."),
+            AVSampleFormat.AV_SAMPLE_FMT_U8 => SDL.AUDIO_U8,
+            AVSampleFormat.AV_SAMPLE_FMT_S16 => SDL.AUDIO_S16SYS,
+            AVSampleFormat.AV_SAMPLE_FMT_S32 => SDL.AUDIO_S32SYS,
+            AVSampleFormat.AV_SAMPLE_FMT_FLT => SDL.AUDIO_F32SYS,
+            _ => throw new NotSupportedException($"Audio format '{sampleFormat}' is not supported by SDL2-CS audio output."),
         };
     }
 
@@ -272,25 +300,96 @@ internal sealed unsafe class AudioOutput : IDisposable
         return checked(value + outputFormat.BlockAlign - remainder);
     }
 
-    private void QueueChunk(AudioDecoderChunk chunk)
+    private void AppendChunk(byte[] source, int offset, int length)
     {
-        if (chunk.Length <= 0)
+        if (length <= 0)
             return;
 
-        fixed (byte* bufferPointer = &chunk.Buffer[chunk.Offset])
+        lock (stateLock)
         {
-            var result = SdlNative.QueueAudio(deviceId, (nint)bufferPointer, checked((uint)chunk.Length));
-            if (result != 0)
-                throw CreateSdlException("queue audio samples");
+            EnsureBufferCapacity(length);
+            source.AsSpan(offset, length).CopyTo(bufferedAudio.AsSpan(bufferedOffset + bufferedLength, length));
+            bufferedLength += length;
+        }
+    }
+
+    private void EnsureBufferCapacity(int additionalBytes)
+    {
+        var requiredBytes = checked(bufferedLength + additionalBytes);
+        var tailCapacity = bufferedAudio.Length - (bufferedOffset + bufferedLength);
+        if (tailCapacity >= additionalBytes)
+            return;
+
+        if (requiredBytes <= bufferedAudio.Length)
+        {
+            if (bufferedLength > 0)
+                Buffer.BlockCopy(bufferedAudio, bufferedOffset, bufferedAudio, 0, bufferedLength);
+
+            bufferedOffset = 0;
+            return;
+        }
+
+        var newCapacity = bufferedAudio.Length == 0
+            ? Math.Max(requiredBytes, targetBufferedBytes)
+            : Math.Max(requiredBytes, Math.Max(bufferedAudio.Length * 2, targetBufferedBytes));
+
+        var newBuffer = new byte[newCapacity];
+        if (bufferedLength > 0)
+            Buffer.BlockCopy(bufferedAudio, bufferedOffset, newBuffer, 0, bufferedLength);
+
+        bufferedAudio = newBuffer;
+        bufferedOffset = 0;
+    }
+
+    private void EnsureSilenceCapacity(int requiredBytes)
+    {
+        if (requiredBytes <= silenceBuffer.Length)
+            return;
+
+        silenceBuffer = new byte[requiredBytes];
+    }
+
+    private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
+    {
+        if (len <= 0)
+            return;
+
+        lock (stateLock)
+        {
+            if (disposed || stopped)
+            {
+                EnsureSilenceCapacity(len);
+                Marshal.Copy(silenceBuffer, 0, stream, len);
+                return;
+            }
+
+            var copiedBytes = 0;
+            if (bufferedLength > 0)
+            {
+                copiedBytes = Math.Min(len, bufferedLength);
+                Marshal.Copy(bufferedAudio, bufferedOffset, stream, copiedBytes);
+                bufferedOffset += copiedBytes;
+                bufferedLength -= copiedBytes;
+
+                if (bufferedLength == 0)
+                    bufferedOffset = 0;
+            }
+
+            var remainingBytes = len - copiedBytes;
+            if (remainingBytes <= 0)
+                return;
+
+            EnsureSilenceCapacity(remainingBytes);
+            Marshal.Copy(silenceBuffer, 0, IntPtr.Add(stream, copiedBytes), remainingBytes);
         }
     }
 
     private static InvalidOperationException CreateSdlException(string action)
     {
-        var errorPointer = SdlNative.GetError();
-        var message = errorPointer == nint.Zero
-            ? "Unknown SDL2 error."
-            : Marshal.PtrToStringUTF8(errorPointer) ?? "Unknown SDL2 error.";
+        var message = SDL.SDL_GetError();
+        if (string.IsNullOrWhiteSpace(message))
+            message = "Unknown SDL2 error.";
+
         return new InvalidOperationException($"Failed to {action}: {message}");
     }
 
@@ -300,10 +399,10 @@ internal sealed unsafe class AudioOutput : IDisposable
         {
             if (sdlAudioReferenceCount == 0)
             {
-                var alreadyInitialized = (SdlNative.WasInit(SdlInitAudio) & SdlInitAudio) != 0;
+                var alreadyInitialized = (SDL.SDL_WasInit(SDL.SDL_INIT_AUDIO) & SDL.SDL_INIT_AUDIO) != 0;
                 if (!alreadyInitialized)
                 {
-                    var result = SdlNative.InitSubSystem(SdlInitAudio);
+                    var result = SDL.SDL_InitSubSystem(SDL.SDL_INIT_AUDIO);
                     if (result != 0)
                         throw CreateSdlException("initialize SDL audio subsystem");
 
@@ -329,7 +428,7 @@ internal sealed unsafe class AudioOutput : IDisposable
             sdlAudioReferenceCount--;
             if (sdlAudioReferenceCount == 0 && sdlAudioOwned)
             {
-                SdlNative.QuitSubSystem(SdlInitAudio);
+                SDL.SDL_QuitSubSystem(SDL.SDL_INIT_AUDIO);
                 sdlAudioOwned = false;
             }
         }
@@ -345,64 +444,5 @@ internal sealed unsafe class AudioOutput : IDisposable
     {
         if (stopped)
             throw new InvalidOperationException("Audio output has already been stopped.");
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct SdlAudioSpec
-    {
-        public int freq;
-        public ushort format;
-        public byte channels;
-        public byte silence;
-        public ushort samples;
-        public ushort padding;
-        public uint size;
-        public nint callback;
-        public nint userdata;
-    }
-
-    private static class SdlNative
-    {
-        private const string LibraryName = "SDL2";
-
-        public const ushort AudioU8 = 0x0008;
-        public static readonly ushort AudioS16Sys = BitConverter.IsLittleEndian ? (ushort)0x8010 : (ushort)0x9010;
-        public static readonly ushort AudioS32Sys = BitConverter.IsLittleEndian ? (ushort)0x8020 : (ushort)0x9020;
-        public static readonly ushort AudioF32Sys = BitConverter.IsLittleEndian ? (ushort)0x8120 : (ushort)0x9120;
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_InitSubSystem")]
-        public static extern int InitSubSystem(uint flags);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_QuitSubSystem")]
-        public static extern void QuitSubSystem(uint flags);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_WasInit")]
-        public static extern uint WasInit(uint flags);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_GetError")]
-        public static extern nint GetError();
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_OpenAudioDevice")]
-        public static extern uint OpenAudioDevice(
-            [MarshalAs(UnmanagedType.LPUTF8Str)] string? device,
-            int iscapture,
-            ref SdlAudioSpec desired,
-            out SdlAudioSpec obtained,
-            int allowedChanges);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_CloseAudioDevice")]
-        public static extern void CloseAudioDevice(uint dev);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_PauseAudioDevice")]
-        public static extern void PauseAudioDevice(uint dev, int pauseOn);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_ClearQueuedAudio")]
-        public static extern void ClearQueuedAudio(uint dev);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_GetQueuedAudioSize")]
-        public static extern uint GetQueuedAudioSize(uint dev);
-
-        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "SDL_QueueAudio")]
-        public static extern int QueueAudio(uint dev, nint data, uint length);
     }
 }

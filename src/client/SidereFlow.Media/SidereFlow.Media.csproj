@@ -10,6 +10,12 @@
     <ItemGroup>
       <PackageReference Include="FFmpeg.AutoGen" Version="8.1.0" />
       <PackageReference Include="FFmpeg.GPL" Version="20260528.1.0" />
+      <PackageReference Include="SDL2-CS" Version="2.0.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Include="$(NuGetPackageRoot)sdl2-cs/2.0.0/content/net20/SDL2-CS/LPUtf8StrMarshaler.cs" Link="Dependencies/SDL2-CS/LPUtf8StrMarshaler.cs" Visible="false" />
+      <Compile Include="$(NuGetPackageRoot)sdl2-cs/2.0.0/content/net20/SDL2-CS/SDL2.cs" Link="Dependencies/SDL2-CS/SDL2.cs" Visible="false" />
     </ItemGroup>
 
     <ItemGroup>
