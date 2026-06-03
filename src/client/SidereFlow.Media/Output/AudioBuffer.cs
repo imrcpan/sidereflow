@@ -29,7 +29,7 @@ internal sealed class AudioBuffer
     // 静音缓冲区：按需增长，用于不足数据补齐。
     private byte[] silence = [];
 
-    internal AudioBuffer(int capacity)
+    public AudioBuffer(int capacity)
     {
         buffer = new byte[capacity];
     }
@@ -37,7 +37,7 @@ internal sealed class AudioBuffer
     /// <summary>
     /// 当前有效数据长度（字节数）。
     /// </summary>
-    internal int Length
+    public int Length
     {
         get
         {
@@ -49,7 +49,7 @@ internal sealed class AudioBuffer
     /// <summary>
     /// 缓冲中是否有待消费的数据。
     /// </summary>
-    internal bool HasData
+    public bool HasData
     {
         get
         {
@@ -61,7 +61,7 @@ internal sealed class AudioBuffer
     /// <summary>
     /// 将解码得到的 PCM 数据追加到缓冲尾部。
     /// </summary>
-    internal void Append(byte[] source, int sourceOffset, int count)
+    public void Append(byte[] source, int sourceOffset, int count)
     {
         if (count <= 0)
             return;
@@ -78,7 +78,7 @@ internal sealed class AudioBuffer
     /// 从缓冲中拉取数据写入原生输出流，不足部分用静音填充。
     /// </summary>
     /// <returns>实际写入的 PCM 数据字节数（不含静音补齐部分）。</returns>
-    internal int FillStream(IntPtr dest, int requestedBytes)
+    public int FillStream(IntPtr dest, int requestedBytes)
     {
         if (requestedBytes <= 0)
             return 0;
@@ -114,7 +114,7 @@ internal sealed class AudioBuffer
     /// <summary>
     /// 清空缓冲区，丢弃所有未消费数据。
     /// </summary>
-    internal void Clear()
+    public void Clear()
     {
         lock (lockObj)
         {

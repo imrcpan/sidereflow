@@ -56,7 +56,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     /// <summary>
     /// 构造音频输出引擎：打开 SDL 设备，创建解码器和缓冲区。
     /// </summary>
-    internal AudioOutputCore(
+    public AudioOutputCore(
         string filepath,
         int preferredSampleRate,
         int preferredChannels,
@@ -144,17 +144,17 @@ internal sealed partial class AudioOutputCore : IDisposable
     /// <summary>
     /// 输出格式信息。
     /// </summary>
-    internal AudioDecoderOutputFormat OutputFormat => outputFormat;
+    public AudioDecoderOutputFormat OutputFormat => outputFormat;
 
     /// <summary>
     /// 底层解码器是否已经到达文件末尾。
     /// </summary>
-    internal bool IsEndOfStream => decoder.IsEndOfStream;
+    public bool IsEndOfStream => decoder.IsEndOfStream;
 
     /// <summary>
     /// 当前托管缓冲区中是否还有尚未被 SDL 消费的音频数据。
     /// </summary>
-    internal bool HasBufferedAudio
+    public bool HasBufferedAudio
     {
         get
         {
@@ -166,7 +166,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     /// <summary>
     /// 启动 SDL 设备（取消暂停）。
     /// </summary>
-    internal void Start()
+    public void Start()
     {
         lock (stateLock)
         {
@@ -178,7 +178,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     /// <summary>
     /// 暂停 SDL 设备。
     /// </summary>
-    internal void Pause()
+    public void Pause()
     {
         lock (stateLock)
         {
@@ -190,7 +190,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     /// <summary>
     /// 清空缓冲区并暂停设备。供 <see cref="AudioOutput.Stop"/> 调用。
     /// </summary>
-    internal void DrainAndPause()
+    public void DrainAndPause()
     {
         lock (stateLock)
         {
@@ -206,7 +206,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     /// 执行一次"补帧"操作：如果托管缓冲低于目标水位，则从解码器拉取数据。
     /// </summary>
     /// <returns>true 表示后续仍可能继续播放；false 表示解码结束且缓冲也已耗尽。</returns>
-    internal bool PumpOnce()
+    public bool PumpOnce()
     {
         ThrowIfDisposed();
 
