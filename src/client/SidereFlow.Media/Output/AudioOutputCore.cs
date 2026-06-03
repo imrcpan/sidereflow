@@ -51,7 +51,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     private AudioBuffer buffer;
 
     // Dispose 幂等标记。
-    private volatile bool disposed;
+    private bool disposed;
 
     /// <summary>
     /// 构造音频输出引擎：打开 SDL 设备，创建解码器和缓冲区。
