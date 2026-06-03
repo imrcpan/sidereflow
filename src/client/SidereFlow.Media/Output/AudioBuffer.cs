@@ -33,6 +33,9 @@ internal sealed class AudioBuffer(int capacity)
     {
         lock (lockObj)
         {
+            if (count > buffer.Length - length)
+                throw new InvalidOperationException("Audio buffer overflow — PumpOnce should prevent this.");
+
             var writePos = (offset + length) % buffer.Length;
             var firstPart = Math.Min(count, buffer.Length - writePos);
             source.AsSpan(sourceOffset, firstPart).CopyTo(buffer.AsSpan(writePos, firstPart));
