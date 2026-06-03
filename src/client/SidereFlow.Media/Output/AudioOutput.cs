@@ -1,8 +1,8 @@
-using System.Runtime.InteropServices;
 using FFmpeg.AutoGen;
 using SDL2;
+using SidereFlow.Media.Audio;
 
-namespace SidereFlow.Media.Audio;
+namespace SidereFlow.Media.Output;
 
 /// <summary>
 /// 基于 SDL2-CS 的音频输出器。
@@ -16,7 +16,7 @@ namespace SidereFlow.Media.Audio;
 /// 注意：这里使用的是 SDL2-CS 2.0.0 提供的 callback 模式，
 /// 而不是 SDL 的 queued audio 模式，因为该版本包装未暴露 <c>SDL_QueueAudio</c>。
 /// </summary>
-internal sealed class AudioOutput : IDisposable
+internal sealed partial class AudioOutput : IDisposable
 {
     // 默认输出采样率：48kHz，是桌面音频里常见且兼容性较好的值。
     private const int DefaultPreferredSampleRate = 48000;
@@ -28,7 +28,7 @@ internal sealed class AudioOutput : IDisposable
     private const ushort DefaultDeviceBufferFrames = 4096;
 
     // 目标托管缓冲时长（毫秒）：用于决定我们希望在本地预先缓存多少音频。
-    private const int DefaultTargetQueueMilliseconds = 120;
+    private const int DefaultTargetBufferMilliseconds = 120;
 
     // PlayToEnd 轮询补帧时的默认休眠时间，避免空转占满 CPU。
     private const int DefaultPollMilliseconds = 8;
@@ -91,7 +91,7 @@ internal sealed class AudioOutput : IDisposable
         int preferredChannels = DefaultPreferredChannels,
         AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
         ushort deviceBufferFrames = DefaultDeviceBufferFrames,
-        int targetQueueMilliseconds = DefaultTargetQueueMilliseconds,
+        int targetBufferMilliseconds = DefaultTargetBufferMilliseconds,
         string? ffmpegRootPath = null,
         string? deviceName = null)
     {
@@ -112,8 +112,8 @@ internal sealed class AudioOutput : IDisposable
             throw new ArgumentOutOfRangeException(nameof(deviceBufferFrames));
 
         // 目标缓冲时长必须大于 0，避免后续计算出无意义的缓冲目标。
-        if (targetQueueMilliseconds <= 0)
-            throw new ArgumentOutOfRangeException(nameof(targetQueueMilliseconds));
+        if (targetBufferMilliseconds <= 0)
+            throw new ArgumentOutOfRangeException(nameof(targetBufferMilliseconds));
 
         // 将 FFmpeg 的采样格式映射到 SDL 可识别的格式常量。
         var sdlSampleFormat = GetSdlAudioFormat(outputSampleFormat);
@@ -190,7 +190,7 @@ internal sealed class AudioOutput : IDisposable
 
             // 目标缓冲字节数取“最少读取量”和“按目标毫秒换算出的缓存量”的较大者，
             // 同样对齐到 block 边界。
-            targetBufferedBytes = AlignToBlock(Math.Max(minReadBytes, CalculateBufferedBytes(outputFormat, targetQueueMilliseconds)));
+            targetBufferedBytes = AlignToBlock(Math.Max(minReadBytes, CalculateBufferedBytes(outputFormat, targetBufferMilliseconds)));
         }
         catch
         {
@@ -447,263 +447,6 @@ internal sealed class AudioOutput : IDisposable
 
         // 返回描述对象，不创建任何设备实例。
         return new AudioDecoderOutputFormat(sampleRate, channels, sampleFormat, bytesPerSample);
-    }
-
-    /// <summary>
-    /// 将“目标缓存毫秒数”换算为字节数。
-    /// 公式：采样率 × 每帧字节数 × 秒数。
-    /// </summary>
-    private static int CalculateBufferedBytes(AudioDecoderOutputFormat format, int milliseconds)
-    {
-        // 先用 long 计算，避免中间乘法在 int 范围内溢出。
-        var bytes = (long)format.SampleRate * format.BlockAlign * milliseconds / 1000;
-
-        // 至少保证返回一个 block，避免出现 0 或半帧的无效结果。
-        return checked((int)Math.Max(format.BlockAlign, bytes));
-    }
-
-    /// <summary>
-    /// 将 FFmpeg 采样格式映射为 SDL 的音频格式常量。
-    /// </summary>
-    private static ushort GetSdlAudioFormat(AVSampleFormat sampleFormat)
-    {
-        // SDL 这里按交错格式（interleaved）输出，
-        // 不直接接受 planar 数据，因此平面格式直接拒绝。
-        if (ffmpeg.av_sample_fmt_is_planar(sampleFormat) != 0)
-            throw new NotSupportedException($"Planar audio format '{sampleFormat}' is not supported by SDL2-CS audio output.");
-
-        // 将常见 PCM 格式映射到 SDL 对应常量。
-        return sampleFormat switch
-        {
-            AVSampleFormat.AV_SAMPLE_FMT_U8 => SDL.AUDIO_U8,
-            AVSampleFormat.AV_SAMPLE_FMT_S16 => SDL.AUDIO_S16SYS,
-            AVSampleFormat.AV_SAMPLE_FMT_S32 => SDL.AUDIO_S32SYS,
-            AVSampleFormat.AV_SAMPLE_FMT_FLT => SDL.AUDIO_F32SYS,
-            _ => throw new NotSupportedException($"Audio format '{sampleFormat}' is not supported by SDL2-CS audio output."),
-        };
-    }
-
-    /// <summary>
-    /// 将任意字节数向上对齐到完整采样帧边界。
-    /// </summary>
-    private int AlignToBlock(int value)
-    {
-        // 计算当前值距离下一个 block 边界差多少。
-        var remainder = value % outputFormat.BlockAlign;
-
-        // 本来就对齐好了则直接返回。
-        if (remainder == 0)
-            return value;
-
-        // 否则向上补齐，确保不会截断半个采样帧。
-        return checked(value + outputFormat.BlockAlign - remainder);
-    }
-
-    /// <summary>
-    /// 将解码得到的 PCM 数据追加到托管缓冲尾部。
-    /// </summary>
-    private void AppendChunk(byte[] source, int offset, int length)
-    {
-        // 空块无需处理。
-        if (length <= 0)
-            return;
-
-        lock (stateLock)
-        {
-            // 确保尾部有足够空间容纳本次新增数据。
-            EnsureBufferCapacity(length);
-
-            // 把新的 PCM 字节拷贝到当前有效区尾部。
-            source.AsSpan(offset, length).CopyTo(bufferedAudio.AsSpan(bufferedOffset + bufferedLength, length));
-
-            // 更新有效长度。
-            bufferedLength += length;
-        }
-    }
-
-    /// <summary>
-    /// 确保托管缓冲至少还能再写入 additionalBytes 个字节。
-    /// </summary>
-    private void EnsureBufferCapacity(int additionalBytes)
-    {
-        // 计算扩容后至少需要的有效容量。
-        var requiredBytes = checked(bufferedLength + additionalBytes);
-
-        // 计算当前尾部连续空闲容量。
-        var tailCapacity = bufferedAudio.Length - (bufferedOffset + bufferedLength);
-
-        // 如果尾部空间已足够，直接返回。
-        if (tailCapacity >= additionalBytes)
-            return;
-
-        // 如果整块数组总容量够，只是前面有已消费空间，
-        // 那么把有效数据搬到开头即可复用原数组。
-        if (requiredBytes <= bufferedAudio.Length)
-        {
-            if (bufferedLength > 0)
-                Buffer.BlockCopy(bufferedAudio, bufferedOffset, bufferedAudio, 0, bufferedLength);
-
-            bufferedOffset = 0;
-            return;
-        }
-
-        // 如果总容量也不够，就重新分配更大的数组。
-        // 策略：新容量至少能容纳 requiredBytes，
-        // 同时尽量按“翻倍”或“目标缓冲值”取较大者，减少频繁扩容。
-        var newCapacity = bufferedAudio.Length == 0
-            ? Math.Max(requiredBytes, targetBufferedBytes)
-            : Math.Max(requiredBytes, Math.Max(bufferedAudio.Length * 2, targetBufferedBytes));
-
-        // 分配新数组。
-        var newBuffer = new byte[newCapacity];
-
-        // 把现有有效数据搬过去。
-        if (bufferedLength > 0)
-            Buffer.BlockCopy(bufferedAudio, bufferedOffset, newBuffer, 0, bufferedLength);
-
-        // 切换到新数组，并把有效区重置到从 0 开始。
-        bufferedAudio = newBuffer;
-        bufferedOffset = 0;
-    }
-
-    /// <summary>
-    /// 确保静音缓冲至少有 requiredBytes 大小。
-    /// </summary>
-    private void EnsureSilenceCapacity(int requiredBytes)
-    {
-        // 够大就不必重复分配。
-        if (requiredBytes <= silenceBuffer.Length)
-            return;
-
-        // 新数组默认全 0，正好可作为静音 PCM。
-        silenceBuffer = new byte[requiredBytes];
-    }
-
-    /// <summary>
-    /// SDL 音频线程回调：把托管缓冲中的 PCM 写入 SDL 提供的原生输出缓冲区。
-    /// </summary>
-    private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
-    {
-        // SDL 没请求数据时无需处理。
-        if (len <= 0)
-            return;
-
-        lock (stateLock)
-        {
-            // 如果对象已停止或已释放，不再输出真实数据，直接补静音。
-            if (disposed || stopped)
-            {
-                EnsureSilenceCapacity(len);
-                Marshal.Copy(silenceBuffer, 0, stream, len);
-                return;
-            }
-
-            // 记录本次实际写入了多少字节。
-            var copiedBytes = 0;
-
-            // 只要本地缓冲里还有数据，就先尽可能拷贝过去。
-            if (bufferedLength > 0)
-            {
-                // 本次最多只能写 len 字节，也不能超过当前缓冲量。
-                copiedBytes = Math.Min(len, bufferedLength);
-
-                // 从托管数组复制到 SDL 传入的原生输出缓冲区。
-                Marshal.Copy(bufferedAudio, bufferedOffset, stream, copiedBytes);
-
-                // 前移读取游标。
-                bufferedOffset += copiedBytes;
-
-                // 减少剩余有效字节数。
-                bufferedLength -= copiedBytes;
-
-                // 如果这次恰好把缓存吃空，则把 offset 复位为 0，
-                // 方便下次从数组开头重新利用空间。
-                if (bufferedLength == 0)
-                    bufferedOffset = 0;
-            }
-
-            // 计算还缺多少字节。
-            var remainingBytes = len - copiedBytes;
-
-            // 如果已经完全填满，本次回调结束。
-            if (remainingBytes <= 0)
-                return;
-
-            // 缓冲数据不足时，用静音补齐剩余部分，避免爆音/脏数据。
-            EnsureSilenceCapacity(remainingBytes);
-            Marshal.Copy(silenceBuffer, 0, IntPtr.Add(stream, copiedBytes), remainingBytes);
-        }
-    }
-
-    /// <summary>
-    /// 将 SDL 最近一次错误转换为托管异常。
-    /// </summary>
-    private static InvalidOperationException CreateSdlException(string action)
-    {
-        // 读取 SDL 的线程本地错误字符串。
-        var message = SDL.SDL_GetError();
-
-        // 某些情况下 SDL 可能没给出具体文本，兜底一个通用消息。
-        if (string.IsNullOrWhiteSpace(message))
-            message = "Unknown SDL2 error.";
-
-        return new InvalidOperationException($"Failed to {action}: {message}");
-    }
-
-    /// <summary>
-    /// 增加对 SDL 音频子系统的持有引用，并在首次使用时完成初始化。
-    /// </summary>
-    private static void RetainSdlAudioSubsystem()
-    {
-        lock (SdlAudioInitLock)
-        {
-            // 只有第一个实例需要负责检查/初始化 SDL 音频子系统。
-            if (sdlAudioReferenceCount == 0)
-            {
-                // 查询当前进程里 SDL 音频子系统是否已经初始化。
-                var alreadyInitialized = (SDL.SDL_WasInit(SDL.SDL_INIT_AUDIO) & SDL.SDL_INIT_AUDIO) != 0;
-                if (!alreadyInitialized)
-                {
-                    // 如果还没初始化，就由当前类负责初始化它。
-                    var result = SDL.SDL_InitSubSystem(SDL.SDL_INIT_AUDIO);
-                    if (result != 0)
-                        throw CreateSdlException("initialize SDL audio subsystem");
-
-                    sdlAudioOwned = true;
-                }
-                else
-                {
-                    // 如果是外部初始化的，我们只借用，不负责关闭。
-                    sdlAudioOwned = false;
-                }
-            }
-
-            // 增加引用计数。
-            sdlAudioReferenceCount++;
-        }
-    }
-
-    /// <summary>
-    /// 释放对 SDL 音频子系统的持有引用；当最后一个实例释放时，必要时关闭子系统。
-    /// </summary>
-    private static void ReleaseSdlAudioSubsystem()
-    {
-        lock (SdlAudioInitLock)
-        {
-            // 防御式判断，避免异常路径导致重复归还时出现负计数。
-            if (sdlAudioReferenceCount == 0)
-                return;
-
-            // 先减计数。
-            sdlAudioReferenceCount--;
-
-            // 只有当没有实例再使用它，并且它确实是我们初始化的，才真正关闭。
-            if (sdlAudioReferenceCount == 0 && sdlAudioOwned)
-            {
-                SDL.SDL_QuitSubSystem(SDL.SDL_INIT_AUDIO);
-                sdlAudioOwned = false;
-            }
-        }
     }
 
     /// <summary>
