@@ -31,3 +31,23 @@ public readonly record struct Pcm(
             throw new ArgumentOutOfRangeException(nameof(SampleFormat));
     }
 }
+
+public enum PcmSampleFormat
+{
+    Unknown = 0,
+    U8,
+    S16,
+    S24,
+    S32,
+    F32,
+    F64,
+}
+
+public interface IPcmProvider : IDisposable
+{
+    Pcm Format { get; }
+
+    bool IsEndOfStream { get; }
+
+    int Read(Span<byte> destination);
+}
