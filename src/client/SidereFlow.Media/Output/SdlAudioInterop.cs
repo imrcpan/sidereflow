@@ -29,6 +29,18 @@ internal static class SdlAudioInterop
         };
     }
 
+    public static AVSampleFormat GetAvSampleFormat(ushort sdlAudioFormat)
+    {
+        return sdlAudioFormat switch
+        {
+            var value when value == SDL.AUDIO_U8 => AVSampleFormat.AV_SAMPLE_FMT_U8,
+            var value when value == SDL.AUDIO_S16SYS => AVSampleFormat.AV_SAMPLE_FMT_S16,
+            var value when value == SDL.AUDIO_S32SYS => AVSampleFormat.AV_SAMPLE_FMT_S32,
+            var value when value == SDL.AUDIO_F32SYS => AVSampleFormat.AV_SAMPLE_FMT_FLT,
+            _ => throw new NotSupportedException($"SDL audio format '{sdlAudioFormat}' is not supported by FFmpeg audio output mapping."),
+        };
+    }
+
     public static InvalidOperationException CreateSdlException(string action)
     {
         var message = SDL.SDL_GetError();
