@@ -26,13 +26,9 @@ internal sealed class AudioBuffer
     // 有效数据长度（字节数）。
     private int length;
 
-    // 静音缓冲区：预分配至 capacity，回调线程永不超限。
-    private readonly byte[] silence;
-
     public AudioBuffer(int capacity)
     {
         buffer = new byte[capacity];
-        silence = new byte[capacity];
     }
 
     /// <summary>
@@ -79,7 +75,7 @@ internal sealed class AudioBuffer
     /// 从缓冲中拉取数据写入原生输出流，不足部分用静音填充。
     /// </summary>
     /// <returns>实际写入的 PCM 数据字节数（不含静音补齐部分）。</returns>
-    public int FillStream(IntPtr dest, int requestedBytes)
+    public unsafe int FillStream(IntPtr dest, int requestedBytes)
     {
         if (requestedBytes <= 0)
             return 0;
@@ -102,9 +98,7 @@ internal sealed class AudioBuffer
             // 不足部分用静音补齐。
             var remaining = requestedBytes - copied;
             if (remaining > 0)
-            {
-                Marshal.Copy(silence, 0, IntPtr.Add(dest, copied), remaining);
-            }
+                NativeMemory.Clear((void*)(dest + copied), (nuint)remaining);
 
             return copied;
         }
