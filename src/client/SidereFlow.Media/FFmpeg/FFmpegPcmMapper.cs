@@ -8,7 +8,7 @@ internal static class FFmpegPcmMapper
     public static PcmSampleFormat ToPcmSampleFormat(AVSampleFormat sampleFormat)
     {
         if (ffmpeg.av_sample_fmt_is_planar(sampleFormat) != 0)
-            throw new NotSupportedException($"Planar FFmpeg sample format '{sampleFormat}' is not supported by Pcm mapping.");
+            throw new NotSupportedException($"Planar FFmpeg sample format '{sampleFormat}' is not supported by PcmFormat mapping.");
 
         return sampleFormat switch
         {
@@ -17,7 +17,7 @@ internal static class FFmpegPcmMapper
             AVSampleFormat.AV_SAMPLE_FMT_S32 => PcmSampleFormat.S32,
             AVSampleFormat.AV_SAMPLE_FMT_FLT => PcmSampleFormat.F32,
             AVSampleFormat.AV_SAMPLE_FMT_DBL => PcmSampleFormat.F64,
-            _ => throw new NotSupportedException($"FFmpeg sample format '{sampleFormat}' is not supported by Pcm mapping."),
+            _ => throw new NotSupportedException($"FFmpeg sample format '{sampleFormat}' is not supported by PcmFormat mapping."),
         };
     }
 

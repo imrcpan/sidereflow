@@ -1,6 +1,6 @@
 namespace SidereFlow.Media.Audio;
 
-public readonly record struct Pcm(
+public readonly record struct PcmFormat(
     int SampleRate,
     int Channels,
     PcmSampleFormat SampleFormat,
@@ -45,7 +45,7 @@ public enum PcmSampleFormat
 
 public interface IPcmProvider : IDisposable
 {
-    Pcm Format { get; }
+    PcmFormat Format { get; }
 
     bool IsEndOfStream { get; }
 

@@ -25,7 +25,7 @@ internal static class SdlAudioInterop
             var value when value == SDL.AUDIO_S16SYS => PcmSampleFormat.S16,
             var value when value == SDL.AUDIO_S32SYS => PcmSampleFormat.S32,
             var value when value == SDL.AUDIO_F32SYS => PcmSampleFormat.F32,
-            _ => throw new NotSupportedException($"SDL audio format '{sdlAudioFormat}' is not supported by Pcm mapping."),
+            _ => throw new NotSupportedException($"SDL audio format '{sdlAudioFormat}' is not supported by PcmFormat mapping."),
         };
     }
 

@@ -32,7 +32,7 @@ internal sealed class AudioOutput : IDisposable
         core = new AudioOutputCore(provider, options);
     }
 
-    public Pcm OutputFormat => core.OutputFormat;
+    public PcmFormat OutputFormat => core.OutputFormat;
 
     public bool IsEndOfStream => core.IsEndOfStream;
 
@@ -150,12 +150,12 @@ internal sealed class AudioOutput : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public static Pcm GetPreferredFormat(
+    public static PcmFormat GetPreferredFormat(
         int sampleRate = 48000,
         int channels = 2,
         PcmSampleFormat sampleFormat = PcmSampleFormat.S16)
     {
-        var format = new Pcm(sampleRate, channels, sampleFormat);
+        var format = new PcmFormat(sampleRate, channels, sampleFormat);
         format.Validate();
         _ = SdlAudioInterop.GetSdlAudioFormat(sampleFormat);
         return format;

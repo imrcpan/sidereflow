@@ -6,7 +6,7 @@ namespace SidereFlow.Media.Audio;
 /// <summary>
 /// 音频解码核心引擎（internal，由 AudioDecoder 或其他公开 API 包装使用）。
 ///
-/// 职责：将任意格式的音频文件解码并重采样为指定 Pcm 格式，通过 ReadInto 以"拉模型"对外输出。
+/// 职责：将任意格式的音频文件解码并重采样为指定 PcmFormat 格式，通过 ReadInto 以"拉模型"对外输出。
 ///
 /// 内部封装了完整的 FFmpeg 推-拉解码循环（send-packet → receive-frame → resample），
 /// 并将解码器异步的 EAGAIN/EOF 语义转换为调用方可同步拉取的 Span&lt;byte&gt; 接口。
@@ -40,7 +40,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
     // 状态字段 —— 驱动解码循环的有限状态机
     // ═══════════════════════════════════════════════════════════════
 
-    // 已解码但尚未被调用方取走的 Pcm 数据缓冲区。
+    // 已解码但尚未被调用方取走的 PcmFormat 数据缓冲区。
     // 解码器每次产出的数据量不一定等于调用方请求的量，多余的部分暂存于此。
     // 置为 Array.Empty 表示"已耗尽，可以丢弃引用让 GC 回收"。
     private byte[] pendingBuffer = Array.Empty<byte>();
@@ -184,7 +184,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
     }
 
     /// <summary>
-    /// 解码输出的 Pcm 格式描述（采样率、声道数、采样格式、单采样字节数）。
+    /// 解码输出的 PcmFormat 格式描述（采样率、声道数、采样格式、单采样字节数）。
     /// 调用方据此分配读取缓冲区和进行 BlockAlign 对齐计算。
     /// </summary>
     public AudioDecoderOutputFormat OutputFormat { get; }
@@ -196,7 +196,7 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
     public bool IsEndOfStream => endOfStream && PendingBytes == 0;
 
     /// <summary>
-    /// 从解码引擎拉取 Pcm 数据，填入 destination。
+    /// 从解码引擎拉取 PcmFormat 数据，填入 destination。
     ///
     /// 语义：
     /// - "尽力而为"填充，实际填充量通过返回值告知（可能小于 destination.Length）

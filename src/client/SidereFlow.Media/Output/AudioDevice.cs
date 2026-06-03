@@ -10,7 +10,7 @@ internal static class AudioDevice
     private const int ProbeAllowedChanges = 0x0000000F;
 
     private static readonly SDL.SDL_AudioCallback ProbeCallback = OnProbeAudioCallback;
-    private static readonly Pcm ProbePCM = new(48000, 2, PcmSampleFormat.S16);
+    private static readonly PcmFormat ProbePcmFormat = new(48000, 2, PcmSampleFormat.S16);
 
     public static AudioDeviceInfo[] ScanDevices()
     {
@@ -54,9 +54,9 @@ internal static class AudioDevice
     {
         var desiredSpec = new SDL.SDL_AudioSpec
         {
-            freq = ProbePCM.SampleRate,
-            format = SdlAudioInterop.GetSdlAudioFormat(ProbePCM.SampleFormat),
-            channels = (byte)ProbePCM.Channels,
+            freq = ProbePcmFormat.SampleRate,
+            format = SdlAudioInterop.GetSdlAudioFormat(ProbePcmFormat.SampleFormat),
+            channels = (byte)ProbePcmFormat.Channels,
             samples = 4096,
             callback = ProbeCallback,
             userdata = IntPtr.Zero,
@@ -70,7 +70,7 @@ internal static class AudioDevice
             if (deviceId == 0)
                 throw SdlAudioInterop.CreateSdlException($"probe audio device '{displayName}'");
 
-            var outputFormat = new Pcm(
+            var outputFormat = new PcmFormat(
                 obtainedSpec.freq,
                 obtainedSpec.channels,
                 SdlAudioInterop.GetPcmSampleFormat(obtainedSpec.format));

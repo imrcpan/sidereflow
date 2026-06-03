@@ -34,7 +34,7 @@ public sealed class AudioDecoder : IPcmProvider
 
     public AudioDecoderOutputFormat OutputFormat => reader.OutputFormat;
 
-    public Pcm Format => new(
+    public PcmFormat Format => new(
         OutputFormat.SampleRate,
         OutputFormat.Channels,
         FFmpegPcmMapper.ToPcmSampleFormat(OutputFormat.SampleFormat));
