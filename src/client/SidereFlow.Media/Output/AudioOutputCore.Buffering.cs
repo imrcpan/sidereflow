@@ -3,11 +3,11 @@ using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
-internal sealed partial class AudioOutput
+internal sealed partial class AudioOutputCore
 {
     /// <summary>
-    /// 将“目标缓存毫秒数”换算为字节数。
-    /// 公式：采样率 × 每帧字节数 × 秒数。
+    /// 将"目标缓存毫秒数"换算为字节数。
+    /// 公式：采样率 x 每帧字节数 x 秒数。
     /// </summary>
     private static int CalculateBufferedBytes(AudioDecoderOutputFormat format, int milliseconds)
     {
@@ -84,7 +84,7 @@ internal sealed partial class AudioOutput
 
         // 如果总容量也不够，就重新分配更大的数组。
         // 策略：新容量至少能容纳 requiredBytes，
-        // 同时尽量按“翻倍”或“目标缓冲值”取较大者，减少频繁扩容。
+        // 同时尽量按"翻倍"或"目标缓冲值"取较大者，减少频繁扩容。
         var newCapacity = bufferedAudio.Length == 0
             ? Math.Max(requiredBytes, targetBufferedBytes)
             : Math.Max(requiredBytes, Math.Max(bufferedAudio.Length * 2, targetBufferedBytes));
@@ -125,8 +125,8 @@ internal sealed partial class AudioOutput
 
         lock (stateLock)
         {
-            // 如果对象已停止或已释放，不再输出真实数据，直接补静音。
-            if (disposed || stopped)
+            // 如果对象已释放，不再输出真实数据，直接补静音。
+            if (disposed)
             {
                 EnsureSilenceCapacity(len);
                 Marshal.Copy(silenceBuffer, 0, stream, len);

@@ -3,12 +3,12 @@ using SDL2;
 
 namespace SidereFlow.Media.Output;
 
-internal sealed partial class AudioOutput
+internal sealed partial class AudioOutputCore
 {
     /// <summary>
     /// 将 FFmpeg 采样格式映射为 SDL 的音频格式常量。
     /// </summary>
-    private static ushort GetSdlAudioFormat(AVSampleFormat sampleFormat)
+    internal static ushort GetSdlAudioFormat(AVSampleFormat sampleFormat)
     {
         // SDL 这里按交错格式（interleaved）输出，
         // 不直接接受 planar 数据，因此平面格式直接拒绝。

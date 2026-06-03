@@ -1,5 +1,4 @@
 using FFmpeg.AutoGen;
-using SDL2;
 using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
@@ -9,14 +8,14 @@ namespace SidereFlow.Media.Output;
 ///
 /// 这条输出链路的职责是：
 /// 1. 使用 <see cref="AudioDecoder"/> 从媒体文件中持续解码 PCM 数据。
-/// 2. 将解码后的字节流暂存在托管缓冲区 <c>bufferedAudio</c> 中。
+/// 2. 将解码后的字节流暂存在托管缓冲区中。
 /// 3. 由 SDL 的音频回调线程按需拉取数据，写入原生音频设备缓冲区。
 /// 4. 当当前没有足够音频数据时，用静音数据补齐，避免设备读到未初始化内容。
 ///
-/// 注意：这里使用的是 SDL2-CS 2.0.0 提供的 callback 模式，
-/// 而不是 SDL 的 queued audio 模式，因为该版本包装未暴露 <c>SDL_QueueAudio</c>。
+/// 该类为策略层，负责"已停止即不可重启"等生命周期约束；
+/// 底层引擎逻辑委托给 <see cref="AudioOutputCore"/>。
 /// </summary>
-internal sealed partial class AudioOutput : IDisposable
+internal sealed class AudioOutput : IDisposable
 {
     // 默认输出采样率：48kHz，是桌面音频里常见且兼容性较好的值。
     private const int DefaultPreferredSampleRate = 48000;
@@ -33,48 +32,11 @@ internal sealed partial class AudioOutput : IDisposable
     // PlayToEnd 轮询补帧时的默认休眠时间，避免空转占满 CPU。
     private const int DefaultPollMilliseconds = 8;
 
-    // SDL 音频子系统初始化是进程级共享状态，因此这里需要全局锁保护引用计数。
-    private static readonly object SdlAudioInitLock = new();
-
-    // 当前进程内有多少个 AudioOutput 正在持有 SDL 音频子系统。
-    private static int sdlAudioReferenceCount;
-
-    // 标记 SDL 音频子系统是否由当前类负责初始化。
-    // 如果是别人先初始化的，我们销毁时就不应擅自关闭。
-    private static bool sdlAudioOwned;
-
-    // 保护实例级状态：托管缓冲区、停止标记、Dispose 标记等。
+    // 保护实例级状态：stopped、disposed 标记。
     private readonly object stateLock = new();
 
-    // 负责从文件中解码 PCM 数据的解码器。
-    private readonly AudioDecoder decoder;
-
-    // SDL 返回的音频设备 ID，后续 Start/Pause/Close 都依赖它。
-    private readonly uint deviceId;
-
-    // 当前输出格式描述：采样率、声道数、采样格式、每采样字节数。
-    private readonly AudioDecoderOutputFormat outputFormat;
-
-    // 每次最少读取多少字节，以避免一次只拉很小块数据导致频繁调度。
-    private readonly int minReadBytes;
-
-    // 目标缓冲字节数：希望托管缓冲区大致维持在这个量附近。
-    private readonly int targetBufferedBytes;
-
-    // 必须把回调委托保存在字段里，避免被 GC 回收后 SDL 仍持有悬空函数指针。
-    private readonly SDL.SDL_AudioCallback audioCallback;
-
-    // 托管端音频缓存区，保存已经解码但还没被 SDL 消费的 PCM 数据。
-    private byte[] bufferedAudio = [];
-
-    // 当前有效数据在 bufferedAudio 中的起始偏移。
-    private int bufferedOffset;
-
-    // 当前有效数据长度（字节数）。
-    private int bufferedLength;
-
-    // 静音缓冲区：当 SDL 回调请求的数据量大于当前可用音频量时，用它补零。
-    private byte[] silenceBuffer = [];
+    // 底层音频输出引擎。
+    private readonly AudioOutputCore core;
 
     // 一旦 Stop 被调用，实例不再允许继续播放。
     private bool stopped;
@@ -95,7 +57,7 @@ internal sealed partial class AudioOutput : IDisposable
         string? ffmpegRootPath = null,
         string? deviceName = null)
     {
-        // 文件路径不能为空，否则连最基本的打开媒体文件都无法进行。
+        // 文件路径不能为空。
         if (string.IsNullOrWhiteSpace(filepath))
             throw new ArgumentException("File path cannot be empty.", nameof(filepath));
 
@@ -103,135 +65,43 @@ internal sealed partial class AudioOutput : IDisposable
         if (preferredSampleRate <= 0)
             throw new ArgumentOutOfRangeException(nameof(preferredSampleRate));
 
-        // SDL 的 channels 字段是 byte，因此这里同时约束上界不能超过 255。
+        // SDL 的 channels 字段是 byte，因此同时约束上界不能超过 255。
         if (preferredChannels <= 0 || preferredChannels > byte.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(preferredChannels));
 
-        // 设备缓冲帧数不能为 0，否则 SDL 无法建立合理的回调缓冲。
+        // 设备缓冲帧数不能为 0。
         if (deviceBufferFrames == 0)
             throw new ArgumentOutOfRangeException(nameof(deviceBufferFrames));
 
-        // 目标缓冲时长必须大于 0，避免后续计算出无意义的缓冲目标。
+        // 目标缓冲时长必须大于 0。
         if (targetBufferMilliseconds <= 0)
             throw new ArgumentOutOfRangeException(nameof(targetBufferMilliseconds));
 
-        // 将 FFmpeg 的采样格式映射到 SDL 可识别的格式常量。
-        var sdlSampleFormat = GetSdlAudioFormat(outputSampleFormat);
-
-        // 计算“一个声道的一个采样点”占多少字节，例如 S16 = 2，F32 = 4。
-        var bytesPerSample = ffmpeg.av_get_bytes_per_sample(outputSampleFormat);
-        if (bytesPerSample <= 0)
-            throw new ArgumentOutOfRangeException(nameof(outputSampleFormat));
-
-        // 在真正打开设备前，先确保 SDL 音频子系统已经就绪。
-        RetainSdlAudioSubsystem();
-
-        // 绑定实例方法作为 SDL 回调入口。
-        audioCallback = OnAudioCallback;
-
-        // 先用局部变量持有原生资源，只有全部成功后再转移给字段，保证构造异常安全。
-        uint createdDeviceId = 0;
-        AudioDecoder? createdDecoder = null;
-
-        try
-        {
-            // 告诉 SDL：我们希望设备使用什么输出参数。
-            var desiredSpec = new SDL.SDL_AudioSpec
-            {
-                // 希望的采样率。
-                freq = preferredSampleRate,
-
-                // 希望的采样格式。
-                format = sdlSampleFormat,
-
-                // 希望的声道数。
-                channels = (byte)preferredChannels,
-
-                // 每次回调大致以多少帧为单位取数据。
-                samples = deviceBufferFrames,
-
-                // SDL 会在音频线程中回调此委托以索取 PCM 数据。
-                callback = audioCallback,
-
-                // 这里没有额外 userdata 需要传给回调，因此设为零指针。
-                userdata = IntPtr.Zero,
-            };
-
-            // 打开输出设备。
-            // 注意：SDL2-CS 的签名把 device 写成了非空 string，
-            // 这里用 null-forgiving 仅用于通过可空分析；运行时仍允许传 null 表示默认设备。
-            createdDeviceId = SDL.SDL_OpenAudioDevice(deviceName!, 0, ref desiredSpec, out var obtainedSpec, 0);
-            if (createdDeviceId == 0)
-                throw CreateSdlException("open audio output device");
-
-            // 让解码器直接输出成“设备期望的格式”，避免播放线程再做额外转换。
-            createdDecoder = new AudioDecoder(
-                filepath,
-                desiredSpec.freq,
-                desiredSpec.channels,
-                outputSampleFormat,
-                deviceBufferFrames,
-                ffmpegRootPath);
-
-            // 构造到这里说明关键资源都创建成功了，把所有权正式转交给字段。
-            decoder = createdDecoder;
-            deviceId = createdDeviceId;
-
-            // 记录输出格式给调用方查询，也供内部缓冲计算使用。
-            outputFormat = new AudioDecoderOutputFormat(
-                desiredSpec.freq,
-                desiredSpec.channels,
-                outputSampleFormat,
-                bytesPerSample);
-
-            // 最少读取字节数取“一个 block”与“一个设备回调块”的较大者，
-            // 再对齐到完整采样帧边界。
-            minReadBytes = AlignToBlock(Math.Max(outputFormat.BlockAlign, checked((int)obtainedSpec.samples * outputFormat.BlockAlign)));
-
-            // 目标缓冲字节数取“最少读取量”和“按目标毫秒换算出的缓存量”的较大者，
-            // 同样对齐到 block 边界。
-            targetBufferedBytes = AlignToBlock(Math.Max(minReadBytes, CalculateBufferedBytes(outputFormat, targetBufferMilliseconds)));
-        }
-        catch
-        {
-            // 如果解码器已创建，构造失败时需要立即释放，避免泄漏。
-            createdDecoder?.Dispose();
-
-            // 如果设备已打开，同样要立刻关闭。
-            if (createdDeviceId != 0)
-                SDL.SDL_CloseAudioDevice(createdDeviceId);
-
-            // 归还 SDL 音频子系统引用。
-            ReleaseSdlAudioSubsystem();
-            throw;
-        }
+        core = new AudioOutputCore(
+            filepath,
+            preferredSampleRate,
+            preferredChannels,
+            outputSampleFormat,
+            deviceBufferFrames,
+            targetBufferMilliseconds,
+            ffmpegRootPath,
+            deviceName);
     }
 
     /// <summary>
     /// 输出格式信息，供上层了解 SDL/解码器最终采用的 PCM 规格。
     /// </summary>
-    public AudioDecoderOutputFormat OutputFormat => outputFormat;
+    public AudioDecoderOutputFormat OutputFormat => core.OutputFormat;
 
     /// <summary>
     /// 底层解码器是否已经彻底到达文件末尾。
     /// </summary>
-    public bool IsEndOfStream => decoder.IsEndOfStream;
+    public bool IsEndOfStream => core.IsEndOfStream;
 
     /// <summary>
     /// 当前托管缓冲区中是否还有尚未被 SDL 消费的音频数据。
     /// </summary>
-    public bool HasBufferedAudio
-    {
-        get
-        {
-            // 读取缓冲状态时需要加锁，避免与音频回调线程并发修改冲突。
-            lock (stateLock)
-            {
-                ThrowIfDisposed();
-                return bufferedLength > 0;
-            }
-        }
-    }
+    public bool HasBufferedAudio => core.HasBufferedAudio;
 
     /// <summary>
     /// 开始播放：让 SDL 从暂停状态切换为运行状态。
@@ -242,9 +112,7 @@ internal sealed partial class AudioOutput : IDisposable
         {
             ThrowIfDisposed();
             ThrowIfStopped();
-
-            // 0 表示取消暂停，SDL 会开始周期性触发音频回调。
-            SDL.SDL_PauseAudioDevice(deviceId, 0);
+            core.Start();
         }
     }
 
@@ -256,9 +124,7 @@ internal sealed partial class AudioOutput : IDisposable
         lock (stateLock)
         {
             ThrowIfDisposed();
-
-            // 1 表示暂停设备。
-            SDL.SDL_PauseAudioDevice(deviceId, 1);
+            core.Pause();
         }
     }
 
@@ -276,18 +142,14 @@ internal sealed partial class AudioOutput : IDisposable
 
             // 标记停止后，后续任何播放入口都会抛异常。
             stopped = true;
-
-            // 清空本地缓存状态。
-            bufferedOffset = 0;
-            bufferedLength = 0;
-
-            // 同时暂停 SDL 设备，防止音频线程继续拉取数据。
-            SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
+
+        // 清空引擎缓冲并暂停设备。
+        core.DrainAndPause();
     }
 
     /// <summary>
-    /// 执行一次“补帧”操作：如果托管缓冲低于目标水位，则继续从解码器拉取数据。
+    /// 执行一次"补帧"操作：如果托管缓冲低于目标水位，则继续从解码器拉取数据。
     /// </summary>
     /// <returns>
     /// true 表示后续仍可能继续播放；
@@ -297,40 +159,7 @@ internal sealed partial class AudioOutput : IDisposable
     {
         ThrowIfDisposed();
         ThrowIfStopped();
-
-        int bufferedBytes;
-        lock (stateLock)
-        {
-            // 先读取当前缓存量。
-            bufferedBytes = bufferedLength;
-
-            // 如果缓存已达到目标水位，本次无需继续解码。
-            if (bufferedBytes >= targetBufferedBytes)
-                return true;
-        }
-
-        // 如果解码器已经 EOF，那么接下来是否还能播，只取决于缓存是否还剩数据。
-        if (decoder.IsEndOfStream)
-        {
-            lock (stateLock)
-                return bufferedLength > 0;
-        }
-
-        // 本次希望从解码器读取多少字节：至少读一个最小块，
-        // 也尽量把缓冲补到目标值，并确保按 block 对齐。
-        var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
-
-        // 向解码器拉取 PCM 数据。
-        var chunk = decoder.ReadBytes(bytesToRead);
-
-        // 读到了有效数据才追加进托管缓冲。
-        if (chunk.Length > 0)
-            AppendChunk(chunk.Buffer, chunk.Offset, chunk.Length);
-
-        // 如果本次读完还没 EOF，说明之后还能继续补帧；
-        // 即使已 EOF，只要缓冲区还有数据，也仍然算“还能播”。
-        lock (stateLock)
-            return !chunk.IsEndOfStream || bufferedLength > 0;
+        return core.PumpOnce();
     }
 
     /// <summary>
@@ -383,39 +212,16 @@ internal sealed partial class AudioOutput : IDisposable
     /// </summary>
     public void Dispose()
     {
-        // 第一层快速幂等判断。
-        if (disposed)
-            return;
-
         lock (stateLock)
         {
-            // 第二层加锁后再次判断，避免多线程重复释放。
             if (disposed)
                 return;
 
             disposed = true;
             stopped = true;
-
-            // 主动断开对大数组的引用，帮助 GC 后续回收。
-            bufferedAudio = [];
-            bufferedOffset = 0;
-            bufferedLength = 0;
-            silenceBuffer = [];
-
-            // 先暂停设备，防止回调线程继续进入。
-            SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
 
-        // 关闭 SDL 设备。
-        SDL.SDL_CloseAudioDevice(deviceId);
-
-        // 释放底层 FFmpeg 解码器资源。
-        decoder.Dispose();
-
-        // 归还对 SDL 音频子系统的持有。
-        ReleaseSdlAudioSubsystem();
-
-        // 标准 Dispose 模式：告知 GC 不需要再为此对象运行终结逻辑。
+        core.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -431,10 +237,7 @@ internal sealed partial class AudioOutput : IDisposable
         if (sampleRate <= 0)
             throw new ArgumentOutOfRangeException(nameof(sampleRate));
 
-        if (channels <= 0)
-            throw new ArgumentOutOfRangeException(nameof(channels));
-
-        if (channels > byte.MaxValue)
+        if (channels <= 0 || channels > byte.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(channels));
 
         // 从 FFmpeg 获取采样字节数。
@@ -443,7 +246,7 @@ internal sealed partial class AudioOutput : IDisposable
             throw new ArgumentOutOfRangeException(nameof(sampleFormat));
 
         // 额外验证一次该格式是否可被 SDL 接受。
-        _ = GetSdlAudioFormat(sampleFormat);
+        _ = AudioOutputCore.GetSdlAudioFormat(sampleFormat);
 
         // 返回描述对象，不创建任何设备实例。
         return new AudioDecoderOutputFormat(sampleRate, channels, sampleFormat, bytesPerSample);
