@@ -7,9 +7,9 @@ internal sealed class AudioOutputCore : IDisposable
 {
     private readonly Lock lifecycleLock = new();
     private readonly SdlAudioSubsystemLease sdlAudioSubsystemLease;
-    private readonly IPCMProvider provider;
+    private readonly IPcmProvider provider;
     private readonly uint deviceId;
-    private readonly PCM outputFormat;
+    private readonly Pcm outputFormat;
     private readonly int minReadBytes;
     private readonly int targetBufferedBytes;
     private readonly SDL.SDL_AudioCallback audioCallback;
@@ -18,7 +18,7 @@ internal sealed class AudioOutputCore : IDisposable
 
     private bool disposed;
 
-    public AudioOutputCore(IPCMProvider provider, AudioOutputOptions options)
+    public AudioOutputCore(IPcmProvider provider, AudioOutputOptions options)
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(options);
@@ -27,7 +27,7 @@ internal sealed class AudioOutputCore : IDisposable
         var format = provider.Format;
         format.Validate();
         if (!format.IsInterleaved)
-            throw new NotSupportedException("AudioOutput only supports interleaved PCM providers.");
+            throw new NotSupportedException("AudioOutput only supports interleaved Pcm providers.");
 
         var sdlSampleFormat = SdlAudioInterop.GetSdlAudioFormat(format.SampleFormat);
 
@@ -52,10 +52,10 @@ internal sealed class AudioOutputCore : IDisposable
             if (createdDeviceId == 0)
                 throw SdlAudioInterop.CreateSdlException("open audio output device");
 
-            var obtainedFormat = new PCM(
+            var obtainedFormat = new Pcm(
                 obtainedSpec.freq,
                 obtainedSpec.channels,
-                SdlAudioInterop.GetPCMSampleFormat(obtainedSpec.format));
+                SdlAudioInterop.GetPcmSampleFormat(obtainedSpec.format));
 
             if (obtainedFormat != format)
                 throw new NotSupportedException($"Audio device format mismatch. Provider={format}, Device={obtainedFormat}.");
@@ -84,7 +84,7 @@ internal sealed class AudioOutputCore : IDisposable
         }
     }
 
-    public PCM OutputFormat => outputFormat;
+    public Pcm OutputFormat => outputFormat;
 
     public bool IsEndOfStream
     {
@@ -181,7 +181,7 @@ internal sealed class AudioOutputCore : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private static int CalculateBufferedBytes(PCM format, int milliseconds)
+    private static int CalculateBufferedBytes(Pcm format, int milliseconds)
     {
         var bytes = (long)format.SampleRate * format.BlockAlign * milliseconds / 1000;
         return checked((int)Math.Max(format.BlockAlign, bytes));

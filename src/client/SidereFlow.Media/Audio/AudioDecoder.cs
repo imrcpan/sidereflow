@@ -3,7 +3,7 @@ using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-public sealed class AudioDecoder : IPCMProvider
+public sealed class AudioDecoder : IPcmProvider
 {
     private readonly AudioDecoderCore reader;
     private byte[] readBuffer;
@@ -34,10 +34,10 @@ public sealed class AudioDecoder : IPCMProvider
 
     public AudioDecoderOutputFormat OutputFormat => reader.OutputFormat;
 
-    public PCM Format => new(
+    public Pcm Format => new(
         OutputFormat.SampleRate,
         OutputFormat.Channels,
-        FFmpegPCMMapper.ToPCMSampleFormat(OutputFormat.SampleFormat));
+        FFmpegPcmMapper.ToPcmSampleFormat(OutputFormat.SampleFormat));
 
     public bool IsEndOfStream => reader.IsEndOfStream;
 
