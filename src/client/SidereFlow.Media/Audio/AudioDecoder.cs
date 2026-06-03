@@ -1,8 +1,9 @@
 using FFmpeg.AutoGen;
+using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-public sealed class AudioDecoder : IDisposable
+public sealed class AudioDecoder : IPCMProvider
 {
     private readonly AudioDecoderCore reader;
     private byte[] readBuffer;
@@ -33,6 +34,11 @@ public sealed class AudioDecoder : IDisposable
 
     public AudioDecoderOutputFormat OutputFormat => reader.OutputFormat;
 
+    public PCM Format => new(
+        OutputFormat.SampleRate,
+        OutputFormat.Channels,
+        FFmpegPCMMapper.ToPCMSampleFormat(OutputFormat.SampleFormat));
+
     public bool IsEndOfStream => reader.IsEndOfStream;
 
     public AudioDecoderChunk ReadFrames(int requestedFrames)
@@ -57,6 +63,14 @@ public sealed class AudioDecoder : IDisposable
             return AudioDecoderChunk.EndOfStream;
 
         return new AudioDecoderChunk(readBuffer, 0, bytesRead, IsEndOfStream);
+    }
+
+    public int Read(Span<byte> destination)
+    {
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioDecoder));
+
+        return reader.ReadInto(destination);
     }
 
     public void Dispose()

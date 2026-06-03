@@ -1,14 +1,11 @@
-using FFmpeg.AutoGen;
 using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
 internal sealed class AudioOutput : IDisposable
 {
-    private const int DefaultPreferredSampleRate = 48000;
-    private const int DefaultPreferredChannels = 2;
-    private const ushort DefaultDeviceBufferFrames = 4096;
     private const int DefaultTargetBufferMilliseconds = 120;
+    private const ushort DefaultDeviceBufferFrames = 4096;
     private const int DefaultPollMilliseconds = 8;
 
     private readonly Lock stateLock = new();
@@ -16,39 +13,26 @@ internal sealed class AudioOutput : IDisposable
 
     private AudioOutputState state = AudioOutputState.Created;
 
-    public AudioOutput(
-        string filepath,
-        int preferredSampleRate = DefaultPreferredSampleRate,
-        int preferredChannels = DefaultPreferredChannels,
-        AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
-        ushort deviceBufferFrames = DefaultDeviceBufferFrames,
-        int targetBufferMilliseconds = DefaultTargetBufferMilliseconds,
-        string? ffmpegRootPath = null,
-        string? deviceName = null)
+    public AudioOutput(IPCMProvider provider)
         : this(
-            filepath,
+            provider,
             new AudioOutputOptions
             {
-                PreferredSampleRate = preferredSampleRate,
-                PreferredChannels = preferredChannels,
-                OutputSampleFormat = outputSampleFormat,
-                DeviceBufferFrames = deviceBufferFrames,
-                TargetBufferMilliseconds = targetBufferMilliseconds,
-                FFmpegRootPath = ffmpegRootPath,
-                DeviceName = deviceName,
+                DeviceBufferFrames = DefaultDeviceBufferFrames,
+                TargetBufferMilliseconds = DefaultTargetBufferMilliseconds,
             })
     {
     }
 
-    public AudioOutput(string filepath, AudioOutputOptions options)
+    public AudioOutput(IPCMProvider provider, AudioOutputOptions options)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filepath);
+        ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
-        core = new AudioOutputCore(filepath, options);
+        core = new AudioOutputCore(provider, options);
     }
 
-    public AudioDecoderOutputFormat OutputFormat => core.OutputFormat;
+    public PCM OutputFormat => core.OutputFormat;
 
     public bool IsEndOfStream => core.IsEndOfStream;
 
@@ -166,21 +150,15 @@ internal sealed class AudioOutput : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public static AudioDecoderOutputFormat GetPreferredFormat(
-        int sampleRate = DefaultPreferredSampleRate,
-        int channels = DefaultPreferredChannels,
-        AVSampleFormat sampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16)
+    public static PCM GetPreferredFormat(
+        int sampleRate = 48000,
+        int channels = 2,
+        PCMSampleFormat sampleFormat = PCMSampleFormat.S16)
     {
-        if (sampleRate <= 0)
-            throw new ArgumentOutOfRangeException(nameof(sampleRate));
-
-        if (channels <= 0 || channels > byte.MaxValue)
-            throw new ArgumentOutOfRangeException(nameof(channels));
-
-        var bytesPerSample = SdlAudioInterop.GetBytesPerSample(sampleFormat);
+        var format = new PCM(sampleRate, channels, sampleFormat);
+        format.Validate();
         _ = SdlAudioInterop.GetSdlAudioFormat(sampleFormat);
-
-        return new AudioDecoderOutputFormat(sampleRate, channels, sampleFormat, bytesPerSample);
+        return format;
     }
 
     private void PauseIfActive()

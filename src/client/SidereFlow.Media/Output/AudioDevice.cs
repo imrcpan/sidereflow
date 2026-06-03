@@ -1,4 +1,3 @@
-using FFmpeg.AutoGen;
 using SDL2;
 using SidereFlow.Media.Audio;
 
@@ -8,12 +7,10 @@ internal static class AudioDevice
 {
     private const string DefaultDeviceDisplayName = "System Default";
     private const string UnknownDeviceDisplayName = "Unknown Output Device";
-
-    // SDL2-CS 2.0.0 把 SDL_AUDIO_ALLOW_* 常量声明错了；
-    // 这里使用 SDL2 头文件中的真实位掩码：1|2|4|8 = 15。
     private const int ProbeAllowedChanges = 0x0000000F;
 
     private static readonly SDL.SDL_AudioCallback ProbeCallback = OnProbeAudioCallback;
+    private static readonly PCM ProbePCM = new(48000, 2, PCMSampleFormat.S16);
 
     public static AudioDeviceInfo[] ScanDevices()
     {
@@ -57,9 +54,9 @@ internal static class AudioDevice
     {
         var desiredSpec = new SDL.SDL_AudioSpec
         {
-            freq = 48000,
-            format = SdlAudioInterop.GetSdlAudioFormat(AVSampleFormat.AV_SAMPLE_FMT_S16),
-            channels = 2,
+            freq = ProbePCM.SampleRate,
+            format = SdlAudioInterop.GetSdlAudioFormat(ProbePCM.SampleFormat),
+            channels = (byte)ProbePCM.Channels,
             samples = 4096,
             callback = ProbeCallback,
             userdata = IntPtr.Zero,
@@ -73,12 +70,10 @@ internal static class AudioDevice
             if (deviceId == 0)
                 throw SdlAudioInterop.CreateSdlException($"probe audio device '{displayName}'");
 
-            var sampleFormat = SdlAudioInterop.GetAvSampleFormat(obtainedSpec.format);
-            var outputFormat = new AudioDecoderOutputFormat(
+            var outputFormat = new PCM(
                 obtainedSpec.freq,
                 obtainedSpec.channels,
-                sampleFormat,
-                SdlAudioInterop.GetBytesPerSample(sampleFormat));
+                SdlAudioInterop.GetPCMSampleFormat(obtainedSpec.format));
 
             return new AudioDeviceInfo(
                 deviceIndex,

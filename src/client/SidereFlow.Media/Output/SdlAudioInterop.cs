@@ -1,43 +1,31 @@
-using FFmpeg.AutoGen;
 using SDL2;
+using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
 internal static class SdlAudioInterop
 {
-    public static int GetBytesPerSample(AVSampleFormat sampleFormat)
+    public static ushort GetSdlAudioFormat(PCMSampleFormat sampleFormat)
     {
-        var bytesPerSample = ffmpeg.av_get_bytes_per_sample(sampleFormat);
-        if (bytesPerSample <= 0)
-            throw new ArgumentOutOfRangeException(nameof(sampleFormat));
-
-        return bytesPerSample;
-    }
-
-    public static ushort GetSdlAudioFormat(AVSampleFormat sampleFormat)
-    {
-        if (ffmpeg.av_sample_fmt_is_planar(sampleFormat) != 0)
-            throw new NotSupportedException($"Planar audio format '{sampleFormat}' is not supported by SDL2-CS audio output.");
-
         return sampleFormat switch
         {
-            AVSampleFormat.AV_SAMPLE_FMT_U8 => SDL.AUDIO_U8,
-            AVSampleFormat.AV_SAMPLE_FMT_S16 => SDL.AUDIO_S16SYS,
-            AVSampleFormat.AV_SAMPLE_FMT_S32 => SDL.AUDIO_S32SYS,
-            AVSampleFormat.AV_SAMPLE_FMT_FLT => SDL.AUDIO_F32SYS,
-            _ => throw new NotSupportedException($"Audio format '{sampleFormat}' is not supported by SDL2-CS audio output."),
+            PCMSampleFormat.U8 => SDL.AUDIO_U8,
+            PCMSampleFormat.S16 => SDL.AUDIO_S16SYS,
+            PCMSampleFormat.S32 => SDL.AUDIO_S32SYS,
+            PCMSampleFormat.F32 => SDL.AUDIO_F32SYS,
+            _ => throw new NotSupportedException($"PCM sample format '{sampleFormat}' is not supported by SDL2-CS audio output."),
         };
     }
 
-    public static AVSampleFormat GetAvSampleFormat(ushort sdlAudioFormat)
+    public static PCMSampleFormat GetPCMSampleFormat(ushort sdlAudioFormat)
     {
         return sdlAudioFormat switch
         {
-            var value when value == SDL.AUDIO_U8 => AVSampleFormat.AV_SAMPLE_FMT_U8,
-            var value when value == SDL.AUDIO_S16SYS => AVSampleFormat.AV_SAMPLE_FMT_S16,
-            var value when value == SDL.AUDIO_S32SYS => AVSampleFormat.AV_SAMPLE_FMT_S32,
-            var value when value == SDL.AUDIO_F32SYS => AVSampleFormat.AV_SAMPLE_FMT_FLT,
-            _ => throw new NotSupportedException($"SDL audio format '{sdlAudioFormat}' is not supported by FFmpeg audio output mapping."),
+            var value when value == SDL.AUDIO_U8 => PCMSampleFormat.U8,
+            var value when value == SDL.AUDIO_S16SYS => PCMSampleFormat.S16,
+            var value when value == SDL.AUDIO_S32SYS => PCMSampleFormat.S32,
+            var value when value == SDL.AUDIO_F32SYS => PCMSampleFormat.F32,
+            _ => throw new NotSupportedException($"SDL audio format '{sdlAudioFormat}' is not supported by PCM mapping."),
         };
     }
 

@@ -12,7 +12,7 @@ public sealed class AudioDeviceInfo
         string? driverName,
         bool probeSucceeded,
         string? probeErrorMessage,
-        AudioDecoderOutputFormat? outputFormat,
+        PCM? outputFormat,
         ushort bufferFrames,
         uint bufferBytes)
     {
@@ -42,7 +42,7 @@ public sealed class AudioDeviceInfo
 
     public string? ProbeErrorMessage { get; }
 
-    public AudioDecoderOutputFormat? OutputFormat { get; }
+    public PCM? OutputFormat { get; }
 
     public ushort BufferFrames { get; }
 

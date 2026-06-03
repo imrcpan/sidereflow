@@ -1,4 +1,3 @@
-using FFmpeg.AutoGen;
 using SDL2;
 using SidereFlow.Media.Audio;
 
@@ -8,38 +7,42 @@ internal sealed class AudioOutputCore : IDisposable
 {
     private readonly Lock lifecycleLock = new();
     private readonly SdlAudioSubsystemLease sdlAudioSubsystemLease;
-    private readonly AudioDecoder decoder;
+    private readonly IPCMProvider provider;
     private readonly uint deviceId;
-    private readonly AudioDecoderOutputFormat outputFormat;
+    private readonly PCM outputFormat;
     private readonly int minReadBytes;
     private readonly int targetBufferedBytes;
     private readonly SDL.SDL_AudioCallback audioCallback;
     private readonly AudioBuffer buffer;
+    private byte[] readBuffer;
 
     private bool disposed;
 
-    public AudioOutputCore(string filepath, AudioOutputOptions options)
+    public AudioOutputCore(IPCMProvider provider, AudioOutputOptions options)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filepath);
+        ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
 
-        var sdlSampleFormat = SdlAudioInterop.GetSdlAudioFormat(options.OutputSampleFormat);
-        var bytesPerSample = SdlAudioInterop.GetBytesPerSample(options.OutputSampleFormat);
+        var format = provider.Format;
+        format.Validate();
+        if (!format.IsInterleaved)
+            throw new NotSupportedException("AudioOutput only supports interleaved PCM providers.");
+
+        var sdlSampleFormat = SdlAudioInterop.GetSdlAudioFormat(format.SampleFormat);
 
         sdlAudioSubsystemLease = SdlAudioSubsystemLease.Acquire();
         audioCallback = OnAudioCallback;
 
         uint createdDeviceId = 0;
-        AudioDecoder? createdDecoder = null;
 
         try
         {
             var desiredSpec = new SDL.SDL_AudioSpec
             {
-                freq = options.PreferredSampleRate,
+                freq = format.SampleRate,
                 format = sdlSampleFormat,
-                channels = (byte)options.PreferredChannels,
+                channels = (byte)format.Channels,
                 samples = options.DeviceBufferFrames,
                 callback = audioCallback,
                 userdata = IntPtr.Zero,
@@ -49,21 +52,17 @@ internal sealed class AudioOutputCore : IDisposable
             if (createdDeviceId == 0)
                 throw SdlAudioInterop.CreateSdlException("open audio output device");
 
-            createdDecoder = new AudioDecoder(
-                filepath,
+            var obtainedFormat = new PCM(
                 obtainedSpec.freq,
                 obtainedSpec.channels,
-                options.OutputSampleFormat,
-                obtainedSpec.samples,
-                options.FFmpegRootPath);
+                SdlAudioInterop.GetPCMSampleFormat(obtainedSpec.format));
 
-            decoder = createdDecoder;
+            if (obtainedFormat != format)
+                throw new NotSupportedException($"Audio device format mismatch. Provider={format}, Device={obtainedFormat}.");
+
+            this.provider = provider;
             deviceId = createdDeviceId;
-            outputFormat = new AudioDecoderOutputFormat(
-                obtainedSpec.freq,
-                obtainedSpec.channels,
-                options.OutputSampleFormat,
-                bytesPerSample);
+            outputFormat = format;
 
             minReadBytes = AlignToBlock(Math.Max(
                 outputFormat.BlockAlign,
@@ -74,10 +73,10 @@ internal sealed class AudioOutputCore : IDisposable
                 CalculateBufferedBytes(outputFormat, options.TargetBufferMilliseconds)));
 
             buffer = new AudioBuffer(targetBufferedBytes);
+            readBuffer = new byte[targetBufferedBytes];
         }
         catch
         {
-            createdDecoder?.Dispose();
             if (createdDeviceId != 0)
                 SDL.SDL_CloseAudioDevice(createdDeviceId);
             sdlAudioSubsystemLease.Dispose();
@@ -85,7 +84,7 @@ internal sealed class AudioOutputCore : IDisposable
         }
     }
 
-    public AudioDecoderOutputFormat OutputFormat => outputFormat;
+    public PCM OutputFormat => outputFormat;
 
     public bool IsEndOfStream
     {
@@ -94,7 +93,7 @@ internal sealed class AudioOutputCore : IDisposable
             lock (lifecycleLock)
             {
                 ThrowIfDisposed();
-                return decoder.IsEndOfStream;
+                return provider.IsEndOfStream;
             }
         }
     }
@@ -151,16 +150,17 @@ internal sealed class AudioOutputCore : IDisposable
             if (bufferedBytes >= targetBufferedBytes)
                 return true;
 
-            if (decoder.IsEndOfStream)
+            if (provider.IsEndOfStream)
                 return buffer.HasData;
 
             var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
-            var chunk = decoder.ReadBytes(bytesToRead);
+            EnsureReadBuffer(bytesToRead);
 
-            if (chunk.Length > 0)
-                buffer.Append(chunk.Buffer, chunk.Offset, chunk.Length);
+            var bytesRead = provider.Read(readBuffer.AsSpan(0, bytesToRead));
+            if (bytesRead > 0)
+                buffer.Append(readBuffer, 0, bytesRead);
 
-            return !chunk.IsEndOfStream || buffer.HasData;
+            return !provider.IsEndOfStream || buffer.HasData;
         }
     }
 
@@ -176,12 +176,12 @@ internal sealed class AudioOutputCore : IDisposable
         }
 
         SDL.SDL_CloseAudioDevice(deviceId);
-        decoder.Dispose();
+        provider.Dispose();
         sdlAudioSubsystemLease.Dispose();
         GC.SuppressFinalize(this);
     }
 
-    private static int CalculateBufferedBytes(AudioDecoderOutputFormat format, int milliseconds)
+    private static int CalculateBufferedBytes(PCM format, int milliseconds)
     {
         var bytes = (long)format.SampleRate * format.BlockAlign * milliseconds / 1000;
         return checked((int)Math.Max(format.BlockAlign, bytes));
@@ -194,6 +194,14 @@ internal sealed class AudioOutputCore : IDisposable
             return value;
 
         return checked(value + outputFormat.BlockAlign - remainder);
+    }
+
+    private void EnsureReadBuffer(int requiredBytes)
+    {
+        if (readBuffer.Length >= requiredBytes)
+            return;
+
+        readBuffer = new byte[requiredBytes];
     }
 
     private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
