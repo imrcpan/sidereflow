@@ -45,8 +45,11 @@ internal sealed class AudioBuffer
 
         lock (lockObj)
         {
-            EnsureTailSpace(count);
-            source.AsSpan(sourceOffset, count).CopyTo(buffer.AsSpan(offset + length, count));
+            var writePos = (offset + length) % buffer.Length;
+            var firstPart = Math.Min(count, buffer.Length - writePos);
+            source.AsSpan(sourceOffset, firstPart).CopyTo(buffer.AsSpan(writePos, firstPart));
+            if (firstPart < count)
+                source.AsSpan(sourceOffset + firstPart, count - firstPart).CopyTo(buffer.AsSpan(0, count - firstPart));
             length += count;
         }
     }
@@ -67,11 +70,12 @@ internal sealed class AudioBuffer
             if (length > 0)
             {
                 copied = Math.Min(requestedBytes, length);
-                Marshal.Copy(buffer, offset, dest, copied);
-                offset += copied;
+                var firstPart = Math.Min(copied, buffer.Length - offset);
+                Marshal.Copy(buffer, offset, dest, firstPart);
+                if (firstPart < copied)
+                    Marshal.Copy(buffer, 0, dest + firstPart, copied - firstPart);
+                offset = (offset + copied) % buffer.Length;
                 length -= copied;
-                if (length == 0)
-                    offset = 0;
             }
 
             var remaining = requestedBytes - copied;
@@ -89,18 +93,5 @@ internal sealed class AudioBuffer
             offset = 0;
             length = 0;
         }
-    }
-
-    // Compact: move valid data to the beginning when tail space is insufficient.
-    private void EnsureTailSpace(int additionalBytes)
-    {
-        var tailCapacity = buffer.Length - (offset + length);
-
-        if (tailCapacity >= additionalBytes)
-            return;
-
-        if (length > 0)
-            Buffer.BlockCopy(buffer, offset, buffer, 0, length);
-        offset = 0;
     }
 }
