@@ -5,12 +5,12 @@ using SidereFlow.Media.Audio;
 namespace SidereFlow.Media.Output;
 
 /// <summary>
-/// 音频输出引擎：管理 SDL 设备、解码器、缓冲区和音频回调。
+/// 音频输出引擎：管理 SDL 设备、解码器和音频回调。
 ///
 /// 职责：
 /// 1. 打开/关闭 SDL 音频输出设备。
 /// 2. 持有 AudioDecoder 实例，持续解码 PCM 数据。
-/// 3. 维护环形缓冲区，承接解码器输出和 SDL 回调拉取。
+/// 3. 管理 <see cref="AudioBuffer"/> 作为解码器和 SDL 回调之间的桥梁。
 /// 4. 管理 SDL 音频子系统的进程级生命周期。
 ///
 /// 这是底层实现，不包含"已停止不可重启"等策略——这些由 <see cref="AudioOutput"/> 负责。
@@ -26,7 +26,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     // 标记 SDL 音频子系统是否由当前类负责初始化。
     private static bool sdlAudioOwned;
 
-    // 保护实例级状态：托管缓冲区、disposed 标记等。
+    // 保护实例级状态：disposed 标记和 SDL 设备操作。
     private readonly object stateLock = new();
 
     // 负责从文件中解码 PCM 数据的解码器。
@@ -38,32 +38,23 @@ internal sealed partial class AudioOutputCore : IDisposable
     // 当前输出格式描述。
     private readonly AudioDecoderOutputFormat outputFormat;
 
-    // 每次最少读取多少字节。
+    // 每次最少读取多少字节，对齐到采样帧边界。
     private readonly int minReadBytes;
 
-    // 目标缓冲字节数。
+    // 目标缓冲字节数：希望托管缓冲区大致维持在这个水位附近。
     private readonly int targetBufferedBytes;
 
     // 必须把回调委托保存在字段里，避免被 GC 回收。
     private readonly SDL.SDL_AudioCallback audioCallback;
 
-    // 托管端音频缓存区。
-    private byte[] bufferedAudio = [];
-
-    // 当前有效数据在 bufferedAudio 中的起始偏移。
-    private int bufferedOffset;
-
-    // 当前有效数据长度（字节数）。
-    private int bufferedLength;
-
-    // 静音缓冲区。
-    private byte[] silenceBuffer = [];
+    // 线程安全的环形缓冲区：解码器写入，SDL 回调读出。
+    private AudioBuffer buffer;
 
     // Dispose 幂等标记。
     private bool disposed;
 
     /// <summary>
-    /// 构造音频输出引擎：打开 SDL 设备，创建解码器。
+    /// 构造音频输出引擎：打开 SDL 设备，创建解码器和缓冲区。
     /// </summary>
     internal AudioOutputCore(
         string filepath,
@@ -136,6 +127,9 @@ internal sealed partial class AudioOutputCore : IDisposable
 
             // 目标缓冲字节数取"最少读取量"和"按目标毫秒换算出的缓存量"的较大者。
             targetBufferedBytes = AlignToBlock(Math.Max(minReadBytes, CalculateBufferedBytes(outputFormat, targetBufferMilliseconds)));
+
+            // 用目标值初始化环形缓冲区，避免频繁扩容。
+            buffer = new AudioBuffer(targetBufferedBytes);
         }
         catch
         {
@@ -164,11 +158,8 @@ internal sealed partial class AudioOutputCore : IDisposable
     {
         get
         {
-            lock (stateLock)
-            {
-                ThrowIfDisposed();
-                return bufferedLength > 0;
-            }
+            ThrowIfDisposed();
+            return buffer.HasData;
         }
     }
 
@@ -206,8 +197,7 @@ internal sealed partial class AudioOutputCore : IDisposable
             if (disposed)
                 return;
 
-            bufferedOffset = 0;
-            bufferedLength = 0;
+            buffer.Clear();
             SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
     }
@@ -220,23 +210,16 @@ internal sealed partial class AudioOutputCore : IDisposable
     {
         ThrowIfDisposed();
 
-        int bufferedBytes;
-        lock (stateLock)
-        {
-            // 先读取当前缓存量。
-            bufferedBytes = bufferedLength;
+        // 先读取当前缓存量。
+        var bufferedBytes = buffer.Length;
 
-            // 如果缓存已达到目标水位，本次无需继续解码。
-            if (bufferedBytes >= targetBufferedBytes)
-                return true;
-        }
+        // 如果缓存已达到目标水位，本次无需继续解码。
+        if (bufferedBytes >= targetBufferedBytes)
+            return true;
 
         // 如果解码器已经 EOF，那么接下来是否还能播，只取决于缓存是否还剩数据。
         if (decoder.IsEndOfStream)
-        {
-            lock (stateLock)
-                return bufferedLength > 0;
-        }
+            return buffer.HasData;
 
         // 本次希望从解码器读取多少字节。
         var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
@@ -246,12 +229,11 @@ internal sealed partial class AudioOutputCore : IDisposable
 
         // 读到了有效数据才追加进托管缓冲。
         if (chunk.Length > 0)
-            AppendChunk(chunk.Buffer, chunk.Offset, chunk.Length);
+            buffer.Append(chunk.Buffer, chunk.Offset, chunk.Length);
 
         // 如果本次读完还没 EOF，说明之后还能继续补帧；
         // 即使已 EOF，只要缓冲区还有数据，也仍然算"还能播"。
-        lock (stateLock)
-            return !chunk.IsEndOfStream || bufferedLength > 0;
+        return !chunk.IsEndOfStream || buffer.HasData;
     }
 
     /// <summary>
@@ -268,12 +250,6 @@ internal sealed partial class AudioOutputCore : IDisposable
                 return;
 
             disposed = true;
-
-            // 主动断开对大数组的引用，帮助 GC 后续回收。
-            bufferedAudio = [];
-            bufferedOffset = 0;
-            bufferedLength = 0;
-            silenceBuffer = [];
 
             // 先暂停设备，防止回调线程继续进入。
             SDL.SDL_PauseAudioDevice(deviceId, 1);
@@ -298,5 +274,43 @@ internal sealed partial class AudioOutputCore : IDisposable
     {
         if (disposed)
             throw new ObjectDisposedException(nameof(AudioOutputCore));
+    }
+
+    // ══════════════════════════════════════════════
+    // 缓冲辅助方法
+    // ══════════════════════════════════════════════
+
+    /// <summary>
+    /// 将"目标缓存毫秒数"换算为字节数。
+    /// </summary>
+    private static int CalculateBufferedBytes(AudioDecoderOutputFormat format, int milliseconds)
+    {
+        // 先用 long 计算，避免中间乘法在 int 范围内溢出。
+        var bytes = (long)format.SampleRate * format.BlockAlign * milliseconds / 1000;
+
+        // 至少保证返回一个 block，避免出现 0 或半帧的无效结果。
+        return checked((int)Math.Max(format.BlockAlign, bytes));
+    }
+
+    /// <summary>
+    /// 将任意字节数向上对齐到完整采样帧边界。
+    /// </summary>
+    private int AlignToBlock(int value)
+    {
+        var remainder = value % outputFormat.BlockAlign;
+        if (remainder == 0)
+            return value;
+        return checked(value + outputFormat.BlockAlign - remainder);
+    }
+
+    /// <summary>
+    /// SDL 音频线程回调：从缓冲区拉取数据写入原生输出流。
+    /// </summary>
+    private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
+    {
+        if (len <= 0)
+            return;
+
+        buffer.FillStream(stream, len);
     }
 }
