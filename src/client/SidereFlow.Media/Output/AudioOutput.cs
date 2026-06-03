@@ -215,7 +215,7 @@ internal sealed class AudioOutput : IDisposable
         var bytesPerSample = ffmpeg.av_get_bytes_per_sample(sampleFormat);
 
         // 验证该格式是否可被 SDL 接受。
-        _ = AudioOutputCore.GetSdlAudioFormat(sampleFormat);
+        _ = SdlAudioContext.GetSdlAudioFormat(sampleFormat);
 
         return new AudioDecoderOutputFormat(sampleRate, channels, sampleFormat, bytesPerSample);
     }
