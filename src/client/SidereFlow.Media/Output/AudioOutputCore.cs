@@ -4,14 +4,10 @@ using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
-/// <summary>
-/// Audio output engine: manages SDL device, decoder, and audio callback.
-/// Lifecycle policy (e.g. "stopped is terminal") lives in <see cref="AudioOutput"/>.
-/// </summary>
 internal sealed class AudioOutputCore : IDisposable
 {
-    private readonly Lock stateLock = new();
-    private readonly SdlAudioContext sdlAudioContext;
+    private readonly Lock lifecycleLock = new();
+    private readonly SdlAudioSubsystemLease sdlAudioSubsystemLease;
     private readonly AudioDecoder decoder;
     private readonly uint deviceId;
     private readonly AudioDecoderOutputFormat outputFormat;
@@ -19,25 +15,19 @@ internal sealed class AudioOutputCore : IDisposable
     private readonly int targetBufferedBytes;
     private readonly SDL.SDL_AudioCallback audioCallback;
     private readonly AudioBuffer buffer;
+
     private bool disposed;
 
-    public AudioOutputCore(
-        string filepath,
-        int preferredSampleRate,
-        int preferredChannels,
-        AVSampleFormat outputSampleFormat,
-        ushort deviceBufferFrames,
-        int targetBufferMilliseconds,
-        string? ffmpegRootPath,
-        string? deviceName)
+    public AudioOutputCore(string filepath, AudioOutputOptions options)
     {
-        var sdlSampleFormat = SdlAudioContext.GetSdlAudioFormat(outputSampleFormat);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filepath);
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validate();
 
-        var bytesPerSample = ffmpeg.av_get_bytes_per_sample(outputSampleFormat);
-        if (bytesPerSample <= 0)
-            throw new ArgumentOutOfRangeException(nameof(outputSampleFormat));
+        var sdlSampleFormat = SdlAudioInterop.GetSdlAudioFormat(options.OutputSampleFormat);
+        var bytesPerSample = SdlAudioInterop.GetBytesPerSample(options.OutputSampleFormat);
 
-        sdlAudioContext = SdlAudioContext.Acquire();
+        sdlAudioSubsystemLease = SdlAudioSubsystemLease.Acquire();
         audioCallback = OnAudioCallback;
 
         uint createdDeviceId = 0;
@@ -47,33 +37,32 @@ internal sealed class AudioOutputCore : IDisposable
         {
             var desiredSpec = new SDL.SDL_AudioSpec
             {
-                freq = preferredSampleRate,
+                freq = options.PreferredSampleRate,
                 format = sdlSampleFormat,
-                channels = (byte)preferredChannels,
-                samples = deviceBufferFrames,
+                channels = (byte)options.PreferredChannels,
+                samples = options.DeviceBufferFrames,
                 callback = audioCallback,
                 userdata = IntPtr.Zero,
             };
 
-            createdDeviceId = SDL.SDL_OpenAudioDevice(deviceName!, 0, ref desiredSpec, out var obtainedSpec, 0);
+            createdDeviceId = SDL.SDL_OpenAudioDevice(options.DeviceName!, 0, ref desiredSpec, out var obtainedSpec, 0);
             if (createdDeviceId == 0)
-                throw SdlAudioContext.CreateSdlException("open audio output device");
+                throw SdlAudioInterop.CreateSdlException("open audio output device");
 
             createdDecoder = new AudioDecoder(
                 filepath,
-                desiredSpec.freq,
-                desiredSpec.channels,
-                outputSampleFormat,
-                deviceBufferFrames,
-                ffmpegRootPath);
+                obtainedSpec.freq,
+                obtainedSpec.channels,
+                options.OutputSampleFormat,
+                obtainedSpec.samples,
+                options.FFmpegRootPath);
 
             decoder = createdDecoder;
             deviceId = createdDeviceId;
-
             outputFormat = new AudioDecoderOutputFormat(
-                desiredSpec.freq,
-                desiredSpec.channels,
-                outputSampleFormat,
+                obtainedSpec.freq,
+                obtainedSpec.channels,
+                options.OutputSampleFormat,
                 bytesPerSample);
 
             minReadBytes = AlignToBlock(Math.Max(
@@ -82,7 +71,7 @@ internal sealed class AudioOutputCore : IDisposable
 
             targetBufferedBytes = AlignToBlock(Math.Max(
                 minReadBytes,
-                CalculateBufferedBytes(outputFormat, targetBufferMilliseconds)));
+                CalculateBufferedBytes(outputFormat, options.TargetBufferMilliseconds)));
 
             buffer = new AudioBuffer(targetBufferedBytes);
         }
@@ -91,45 +80,58 @@ internal sealed class AudioOutputCore : IDisposable
             createdDecoder?.Dispose();
             if (createdDeviceId != 0)
                 SDL.SDL_CloseAudioDevice(createdDeviceId);
-            sdlAudioContext.Dispose();
+            sdlAudioSubsystemLease.Dispose();
             throw;
         }
     }
 
     public AudioDecoderOutputFormat OutputFormat => outputFormat;
 
-    public bool IsEndOfStream => decoder.IsEndOfStream;
+    public bool IsEndOfStream
+    {
+        get
+        {
+            lock (lifecycleLock)
+            {
+                ThrowIfDisposed();
+                return decoder.IsEndOfStream;
+            }
+        }
+    }
 
     public bool HasBufferedAudio
     {
         get
         {
-            ThrowIfDisposed();
-            return buffer.HasData;
+            lock (lifecycleLock)
+            {
+                ThrowIfDisposed();
+                return buffer.HasData;
+            }
         }
     }
 
-    public void Start()
+    public void ResumeDevice()
     {
-        lock (stateLock)
+        lock (lifecycleLock)
         {
             ThrowIfDisposed();
             SDL.SDL_PauseAudioDevice(deviceId, 0);
         }
     }
 
-    public void Pause()
+    public void PauseDevice()
     {
-        lock (stateLock)
+        lock (lifecycleLock)
         {
             ThrowIfDisposed();
             SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
     }
 
-    public void DrainAndPause()
+    public void ClearBufferAndPauseDevice()
     {
-        lock (stateLock)
+        lock (lifecycleLock)
         {
             if (disposed)
                 return;
@@ -141,49 +143,42 @@ internal sealed class AudioOutputCore : IDisposable
 
     public bool PumpOnce()
     {
-        ThrowIfDisposed();
+        lock (lifecycleLock)
+        {
+            ThrowIfDisposed();
 
-        var bufferedBytes = buffer.Length;
-        if (bufferedBytes >= targetBufferedBytes)
-            return true;
+            var bufferedBytes = buffer.Length;
+            if (bufferedBytes >= targetBufferedBytes)
+                return true;
 
-        if (decoder.IsEndOfStream)
-            return buffer.HasData;
+            if (decoder.IsEndOfStream)
+                return buffer.HasData;
 
-        var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
+            var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
+            var chunk = decoder.ReadBytes(bytesToRead);
 
-        var chunk = decoder.ReadBytes(bytesToRead);
+            if (chunk.Length > 0)
+                buffer.Append(chunk.Buffer, chunk.Offset, chunk.Length);
 
-        if (chunk.Length > 0)
-            buffer.Append(chunk.Buffer, chunk.Offset, chunk.Length);
-
-        return !chunk.IsEndOfStream || buffer.HasData;
+            return !chunk.IsEndOfStream || buffer.HasData;
+        }
     }
 
     public void Dispose()
     {
-        if (disposed)
-            return;
-
-        lock (stateLock)
+        lock (lifecycleLock)
         {
             if (disposed)
                 return;
 
             disposed = true;
-
             SDL.SDL_PauseAudioDevice(deviceId, 1);
         }
 
         SDL.SDL_CloseAudioDevice(deviceId);
         decoder.Dispose();
-        sdlAudioContext.Dispose();
-    }
-
-    private void ThrowIfDisposed()
-    {
-        if (disposed)
-            throw new ObjectDisposedException(nameof(AudioOutputCore));
+        sdlAudioSubsystemLease.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private static int CalculateBufferedBytes(AudioDecoderOutputFormat format, int milliseconds)
@@ -197,6 +192,7 @@ internal sealed class AudioOutputCore : IDisposable
         var remainder = value % outputFormat.BlockAlign;
         if (remainder == 0)
             return value;
+
         return checked(value + outputFormat.BlockAlign - remainder);
     }
 
@@ -206,5 +202,11 @@ internal sealed class AudioOutputCore : IDisposable
             return;
 
         buffer.FillStream(stream, len);
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioOutputCore));
     }
 }
