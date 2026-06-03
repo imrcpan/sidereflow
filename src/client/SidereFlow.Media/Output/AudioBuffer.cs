@@ -34,13 +34,15 @@ internal sealed class AudioBuffer(int capacity)
         lock (lockObj)
         {
             if (count > buffer.Length - length)
-                throw new InvalidOperationException("Audio buffer overflow — PumpOnce should prevent this.");
+                throw new InvalidOperationException("Audio buffer overflow but AudioOutputCore should prevent this.");
 
             var writePos = (offset + length) % buffer.Length;
             var firstPart = Math.Min(count, buffer.Length - writePos);
-            source.AsSpan(sourceOffset, firstPart).CopyTo(buffer.AsSpan(writePos, firstPart));
+            source.AsSpan(sourceOffset, firstPart)
+                .CopyTo(buffer.AsSpan(writePos, firstPart));
             if (firstPart < count)
-                source.AsSpan(sourceOffset + firstPart, count - firstPart).CopyTo(buffer.AsSpan(0, count - firstPart));
+                source.AsSpan(sourceOffset + firstPart, count - firstPart)
+                    .CopyTo(buffer.AsSpan(0, count - firstPart));
             length += count;
         }
     }

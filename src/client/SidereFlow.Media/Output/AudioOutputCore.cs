@@ -301,14 +301,10 @@ internal sealed partial class AudioOutputCore : IDisposable
         return checked(value + outputFormat.BlockAlign - remainder);
     }
 
-    /// <summary>
-    /// SDL 音频线程回调：从缓冲区拉取数据写入原生输出流。
-    /// </summary>
     private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
     {
         if (len <= 0)
             return;
-
         buffer.FillStream(stream, len);
     }
 }
