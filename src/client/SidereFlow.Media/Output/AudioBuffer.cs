@@ -3,27 +3,16 @@ using System.Runtime.InteropServices;
 namespace SidereFlow.Media.Output;
 
 /// <summary>
-/// 固定容量的线程安全环形缓冲区。
-///
-/// 容量在构造时确定，等于 <see cref="AudioOutputCore"/> 计算出的 targetBufferedBytes。
-/// 生产者（解码线程）通过 <see cref="Append"/> 追加数据，
-/// 消费者（SDL 回调线程）通过 <see cref="FillStream"/> 拉取数据。
-/// 数据不足时自动用静音补齐。
-///
-/// 不动态扩容——容量由上游 PumpOnce 的水位检查保证不会溢出。
-/// 当尾部空间不足时，将有效数据整体搬移到开头（compact），复用同一块数组。
+/// Fixed-capacity thread-safe ring buffer with automatic silence padding on underrun.
 /// </summary>
 internal sealed class AudioBuffer
 {
     private readonly Lock lockObj = new();
 
-    // 固定容量：由构造参数决定，运行期不变。
+    // Fixed capacity — PumpOnce guarantees no overflow.
     private readonly byte[] buffer;
 
-    // 有效数据在 buffer 中的起始偏移。
     private int offset;
-
-    // 有效数据长度（字节数）。
     private int length;
 
     public AudioBuffer(int capacity)
@@ -31,9 +20,6 @@ internal sealed class AudioBuffer
         buffer = new byte[capacity];
     }
 
-    /// <summary>
-    /// 当前有效数据长度（字节数）。
-    /// </summary>
     public int Length
     {
         get
@@ -43,9 +29,6 @@ internal sealed class AudioBuffer
         }
     }
 
-    /// <summary>
-    /// 缓冲中是否有待消费的数据。
-    /// </summary>
     public bool HasData
     {
         get
@@ -55,9 +38,6 @@ internal sealed class AudioBuffer
         }
     }
 
-    /// <summary>
-    /// 将解码得到的 PCM 数据追加到缓冲尾部。
-    /// </summary>
     public void Append(byte[] source, int sourceOffset, int count)
     {
         if (count <= 0)
@@ -72,9 +52,9 @@ internal sealed class AudioBuffer
     }
 
     /// <summary>
-    /// 从缓冲中拉取数据写入原生输出流，不足部分用静音填充。
+    /// Pull audio from the ring buffer into a native output stream.
+    /// Pads remaining bytes with silence (zero-fill) on underrun.
     /// </summary>
-    /// <returns>实际写入的 PCM 数据字节数（不含静音补齐部分）。</returns>
     public unsafe int FillStream(IntPtr dest, int requestedBytes)
     {
         if (requestedBytes <= 0)
@@ -84,7 +64,6 @@ internal sealed class AudioBuffer
         {
             var copied = 0;
 
-            // 先尽可能从缓冲中消费已有数据。
             if (length > 0)
             {
                 copied = Math.Min(requestedBytes, length);
@@ -95,7 +74,6 @@ internal sealed class AudioBuffer
                     offset = 0;
             }
 
-            // 不足部分用静音补齐。
             var remaining = requestedBytes - copied;
             if (remaining > 0)
                 NativeMemory.Clear((void*)(dest + copied), (nuint)remaining);
@@ -104,9 +82,6 @@ internal sealed class AudioBuffer
         }
     }
 
-    /// <summary>
-    /// 清空缓冲区，丢弃所有未消费数据。
-    /// </summary>
     public void Clear()
     {
         lock (lockObj)
@@ -116,9 +91,7 @@ internal sealed class AudioBuffer
         }
     }
 
-    /// <summary>
-    /// 确保尾部有足够连续空间。空间不足时将有效数据搬移到数组开头。
-    /// </summary>
+    // Compact: move valid data to the beginning when tail space is insufficient.
     private void EnsureTailSpace(int additionalBytes)
     {
         var tailCapacity = buffer.Length - (offset + length);
@@ -126,10 +99,8 @@ internal sealed class AudioBuffer
         if (tailCapacity >= additionalBytes)
             return;
 
-        // 尾部不够，将有效数据整体搬到开头。
         if (length > 0)
             Buffer.BlockCopy(buffer, offset, buffer, 0, length);
         offset = 0;
     }
-
 }
