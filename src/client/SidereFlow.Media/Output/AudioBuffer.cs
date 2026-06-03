@@ -26,12 +26,13 @@ internal sealed class AudioBuffer
     // 有效数据长度（字节数）。
     private int length;
 
-    // 静音缓冲区：按需增长，用于不足数据补齐。
-    private byte[] silence = [];
+    // 静音缓冲区：预分配至 capacity，回调线程永不超限。
+    private readonly byte[] silence;
 
     public AudioBuffer(int capacity)
     {
         buffer = new byte[capacity];
+        silence = new byte[capacity];
     }
 
     /// <summary>
@@ -102,8 +103,6 @@ internal sealed class AudioBuffer
             var remaining = requestedBytes - copied;
             if (remaining > 0)
             {
-                if (silence.Length < remaining)
-                    silence = new byte[remaining];
                 Marshal.Copy(silence, 0, IntPtr.Add(dest, copied), remaining);
             }
 
