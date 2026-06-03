@@ -3,24 +3,22 @@ using System.Runtime.InteropServices;
 namespace SidereFlow.Media.Output;
 
 /// <summary>
-/// 线程安全的环形音频缓冲区。
+/// 固定容量的线程安全环形缓冲区。
 ///
-/// 借鉴了"环形缓冲区"的经典双游标设计：
-/// - 生产者（解码线程）通过 <see cref="Append"/> 在尾部追加 PCM 数据。
-/// - 消费者（SDL 回调线程）通过 <see cref="FillStream"/> 从头部拉取数据。
-/// - 数据不足时自动用静音补齐，避免爆音。
+/// 容量在构造时确定，等于 <see cref="AudioOutputCore"/> 计算出的 targetBufferedBytes。
+/// 生产者（解码线程）通过 <see cref="Append"/> 追加数据，
+/// 消费者（SDL 回调线程）通过 <see cref="FillStream"/> 拉取数据。
+/// 数据不足时自动用静音补齐。
 ///
-/// 内部锁保护所有读写操作，可安全用于多线程生产者-消费者场景。
+/// 不动态扩容——容量由上游 PumpOnce 的水位检查保证不会溢出。
+/// 当尾部空间不足时，将有效数据整体搬移到开头（compact），复用同一块数组。
 /// </summary>
 internal sealed class AudioBuffer
 {
     private readonly object lockObj = new();
 
-    // 缓冲区下限容量：首次分配和扩容时不低于此值，避免高频小容量扩容。
-    private readonly int minimumCapacity;
-
-    // 实际存储 PCM 数据的字节数组。
-    private byte[] buffer = [];
+    // 固定容量：由构造参数决定，运行期不变。
+    private readonly byte[] buffer;
 
     // 有效数据在 buffer 中的起始偏移。
     private int offset;
@@ -31,9 +29,9 @@ internal sealed class AudioBuffer
     // 静音缓冲区：按需增长，用于不足数据补齐。
     private byte[] silence = [];
 
-    internal AudioBuffer(int minimumCapacity)
+    internal AudioBuffer(int capacity)
     {
-        this.minimumCapacity = minimumCapacity;
+        buffer = new byte[capacity];
     }
 
     /// <summary>
@@ -70,10 +68,7 @@ internal sealed class AudioBuffer
 
         lock (lockObj)
         {
-            // 确保尾部有足够空间。
-            EnsureCapacity(count);
-
-            // 拷贝到当前有效区尾部。
+            EnsureTailSpace(count);
             source.AsSpan(sourceOffset, count).CopyTo(buffer.AsSpan(offset + length, count));
             length += count;
         }
@@ -128,36 +123,18 @@ internal sealed class AudioBuffer
     }
 
     /// <summary>
-    /// 确保缓冲至少还能再写入 additionalBytes 个字节。
+    /// 确保尾部有足够连续空间。空间不足时将有效数据搬移到数组开头。
     /// </summary>
-    private void EnsureCapacity(int additionalBytes)
+    private void EnsureTailSpace(int additionalBytes)
     {
-        var requiredBytes = checked(length + additionalBytes);
         var tailCapacity = buffer.Length - (offset + length);
 
-        // 尾部空间足够，无需调整。
         if (tailCapacity >= additionalBytes)
             return;
 
-        // 总容量够但空间不连续：将有效数据整体搬到开头。
-        if (requiredBytes <= buffer.Length)
-        {
-            if (length > 0)
-                Buffer.BlockCopy(buffer, offset, buffer, 0, length);
-            offset = 0;
-            return;
-        }
-
-        // 容量不足，分配新数组。
-        // 策略：翻倍增长，并以下限容量为底，减少频繁扩容。
-        var newCapacity = buffer.Length == 0
-            ? Math.Max(requiredBytes, minimumCapacity)
-            : Math.Max(requiredBytes, Math.Max(buffer.Length * 2, minimumCapacity));
-
-        var newBuffer = new byte[newCapacity];
+        // 尾部不够，将有效数据整体搬到开头。
         if (length > 0)
-            Buffer.BlockCopy(buffer, offset, newBuffer, 0, length);
-        buffer = newBuffer;
+            Buffer.BlockCopy(buffer, offset, buffer, 0, length);
         offset = 0;
     }
 
