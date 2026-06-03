@@ -102,7 +102,8 @@ internal sealed class AudioBuffer
             var remaining = requestedBytes - copied;
             if (remaining > 0)
             {
-                EnsureSilenceCapacity(remaining);
+                if (silence.Length < remaining)
+                    silence = new byte[remaining];
                 Marshal.Copy(silence, 0, IntPtr.Add(dest, copied), remaining);
             }
 
@@ -138,15 +139,4 @@ internal sealed class AudioBuffer
         offset = 0;
     }
 
-    /// <summary>
-    /// 确保静音缓冲至少有 requiredBytes 大小。
-    /// </summary>
-    private void EnsureSilenceCapacity(int requiredBytes)
-    {
-        if (requiredBytes <= silence.Length)
-            return;
-
-        // 新数组默认全 0，正好可作为静音 PCM。
-        silence = new byte[requiredBytes];
-    }
 }
