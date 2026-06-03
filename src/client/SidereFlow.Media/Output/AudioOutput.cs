@@ -57,26 +57,6 @@ internal sealed class AudioOutput : IDisposable
         string? ffmpegRootPath = null,
         string? deviceName = null)
     {
-        // 文件路径不能为空。
-        if (string.IsNullOrWhiteSpace(filepath))
-            throw new ArgumentException("File path cannot be empty.", nameof(filepath));
-
-        // 采样率必须大于 0。
-        if (preferredSampleRate <= 0)
-            throw new ArgumentOutOfRangeException(nameof(preferredSampleRate));
-
-        // SDL 的 channels 字段是 byte，因此同时约束上界不能超过 255。
-        if (preferredChannels <= 0 || preferredChannels > byte.MaxValue)
-            throw new ArgumentOutOfRangeException(nameof(preferredChannels));
-
-        // 设备缓冲帧数不能为 0。
-        if (deviceBufferFrames == 0)
-            throw new ArgumentOutOfRangeException(nameof(deviceBufferFrames));
-
-        // 目标缓冲时长必须大于 0。
-        if (targetBufferMilliseconds <= 0)
-            throw new ArgumentOutOfRangeException(nameof(targetBufferMilliseconds));
-
         core = new AudioOutputCore(
             filepath,
             preferredSampleRate,
@@ -233,22 +213,11 @@ internal sealed class AudioOutput : IDisposable
         int channels = DefaultPreferredChannels,
         AVSampleFormat sampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16)
     {
-        // 基本参数校验。
-        if (sampleRate <= 0)
-            throw new ArgumentOutOfRangeException(nameof(sampleRate));
-
-        if (channels <= 0 || channels > byte.MaxValue)
-            throw new ArgumentOutOfRangeException(nameof(channels));
-
-        // 从 FFmpeg 获取采样字节数。
         var bytesPerSample = ffmpeg.av_get_bytes_per_sample(sampleFormat);
-        if (bytesPerSample <= 0)
-            throw new ArgumentOutOfRangeException(nameof(sampleFormat));
 
-        // 额外验证一次该格式是否可被 SDL 接受。
+        // 验证该格式是否可被 SDL 接受。
         _ = AudioOutputCore.GetSdlAudioFormat(sampleFormat);
 
-        // 返回描述对象，不创建任何设备实例。
         return new AudioDecoderOutputFormat(sampleRate, channels, sampleFormat, bytesPerSample);
     }
 
