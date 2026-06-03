@@ -39,10 +39,10 @@ internal sealed class AudioOutput : IDisposable
     private readonly AudioOutputCore core;
 
     // 一旦 Stop 被调用，实例不再允许继续播放。
-    private bool stopped;
+    private volatile bool stopped;
 
     // Dispose 幂等标记。
-    private bool disposed;
+    private volatile bool disposed;
 
     /// <summary>
     /// 构造音频输出器：打开 SDL 音频设备，并创建与设备格式匹配的解码器。
@@ -202,7 +202,6 @@ internal sealed class AudioOutput : IDisposable
         }
 
         core.Dispose();
-        GC.SuppressFinalize(this);
     }
 
     /// <summary>
