@@ -33,7 +33,7 @@ internal sealed class AudioOutput : IDisposable
     private const int DefaultPollMilliseconds = 8;
 
     // 保护实例级状态：stopped、disposed 标记。
-    private readonly object stateLock = new();
+    private readonly Lock stateLock = new();
 
     // 底层音频输出引擎。
     private readonly AudioOutputCore core;

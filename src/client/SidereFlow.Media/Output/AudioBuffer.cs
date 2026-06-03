@@ -15,7 +15,7 @@ namespace SidereFlow.Media.Output;
 /// </summary>
 internal sealed class AudioBuffer
 {
-    private readonly object lockObj = new();
+    private readonly Lock lockObj = new();
 
     // 固定容量：由构造参数决定，运行期不变。
     private readonly byte[] buffer;

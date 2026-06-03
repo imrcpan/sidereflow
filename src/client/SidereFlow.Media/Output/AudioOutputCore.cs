@@ -18,7 +18,7 @@ namespace SidereFlow.Media.Output;
 internal sealed partial class AudioOutputCore : IDisposable
 {
     // SDL 音频子系统初始化是进程级共享状态，需要全局锁保护引用计数。
-    private static readonly object SdlAudioInitLock = new();
+    private static readonly Lock SdlAudioInitLock = new();
 
     // 当前进程内有多少个 AudioOutputCore 正在持有 SDL 音频子系统。
     private static int sdlAudioReferenceCount;
@@ -27,7 +27,7 @@ internal sealed partial class AudioOutputCore : IDisposable
     private static bool sdlAudioOwned;
 
     // 保护实例级状态：disposed 标记和 SDL 设备操作。
-    private readonly object stateLock = new();
+    private readonly Lock stateLock = new();
 
     // 负责从文件中解码 PCM 数据的解码器。
     private readonly AudioDecoder decoder;
