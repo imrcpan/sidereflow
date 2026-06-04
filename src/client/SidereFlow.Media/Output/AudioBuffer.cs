@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace SidereFlow.Media.Output;
 
-internal sealed class AudioBuffer(int capacity)
+internal class AudioBuffer(int capacity)
 {
     private readonly Lock lockObj = new();
 

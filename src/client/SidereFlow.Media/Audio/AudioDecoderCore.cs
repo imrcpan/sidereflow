@@ -11,7 +11,7 @@ namespace SidereFlow.Media.Audio;
 /// 内部封装了完整的 FFmpeg 推-拉解码循环（send-packet → receive-frame → resample），
 /// 并将解码器异步的 EAGAIN/EOF 语义转换为调用方可同步拉取的 Span&lt;byte&gt; 接口。
 /// </summary>
-internal sealed unsafe class AudioDecoderCore : IDisposable
+internal unsafe class AudioDecoderCore : IDisposable
 {
     // ═══════════════════════════════════════════════════════════════
     // FFmpeg 原生资源包装字段（构造时一次性创建，Dispose 时统一释放）
@@ -80,13 +80,13 @@ internal sealed unsafe class AudioDecoderCore : IDisposable
     /// <param name="outputSampleFormat">目标采样格式，如 AV_SAMPLE_FMT_S16（16 位有符号整数）</param>
     /// <param name="ffmpegRootPath">FFmpeg 原生动态库所在目录，null 则使用系统默认搜索路径</param>
     public AudioDecoderCore(
-        string filepath,
-        int outputSampleRate,
-        int outputChannels,
-        AVSampleFormat outputSampleFormat,
-        string? ffmpegRootPath)
-    // TODO:
-    // fix: remove ffmpegRootPath, use fixed path
+            string filepath,
+            int outputSampleRate,
+            int outputChannels,
+            AVSampleFormat outputSampleFormat,
+            string? ffmpegRootPath)
+        // TODO:
+        // fix: remove ffmpegRootPath, use fixed path
     {
         // ── 参数校验 ──
         // 只有调用方无法合理检查的边界才在此处校验；

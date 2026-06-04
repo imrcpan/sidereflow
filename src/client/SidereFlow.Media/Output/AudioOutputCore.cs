@@ -3,218 +3,144 @@ using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
-internal sealed class AudioOutputCore : IDisposable
+internal class AudioOutputCore : IDisposable
 {
-    private readonly Lock lifecycleLock = new();
-    private readonly SdlAudioSubsystemLease sdlAudioSubsystemLease;
-    private readonly IPcmProvider provider;
+    private readonly IPcmProvider pcmProvider;
     private readonly uint deviceId;
-    private readonly PcmFormat outputFormat;
-    private readonly int minReadBytes;
-    private readonly int targetBufferedBytes;
-    private readonly SDL.SDL_AudioCallback audioCallback;
-    private readonly AudioBuffer buffer;
-    private byte[] readBuffer;
+    private readonly PcmFormat pcmFormat;
+    private readonly int bufferSizeBytes;
+    private readonly byte[] pullBuffer;
+    private readonly AudioBuffer outputBuffer;
 
     private bool disposed;
 
     public AudioOutputCore(IPcmProvider provider, AudioOutputOptions options)
     {
-        ArgumentNullException.ThrowIfNull(provider);
-        ArgumentNullException.ThrowIfNull(options);
-        options.Validate();
-
-        var format = provider.Format;
-        format.Validate();
-        if (!format.IsInterleaved)
-            throw new NotSupportedException("AudioOutput only supports interleaved PcmFormat providers.");
-
-        var sdlSampleFormat = SdlAudioInterop.GetSdlAudioFormat(format.SampleFormat);
-
-        sdlAudioSubsystemLease = SdlAudioSubsystemLease.Acquire();
-        audioCallback = OnAudioCallback;
-
-        uint createdDeviceId = 0;
-
         try
         {
-            var desiredSpec = new SDL.SDL_AudioSpec
+            pcmProvider = provider;
+            pcmFormat = pcmProvider.Format;
+
+            var providerSpec = new SDL.SDL_AudioSpec
             {
-                freq = format.SampleRate,
-                format = sdlSampleFormat,
-                channels = (byte)format.Channels,
+                freq = pcmProvider.Format.SampleRate,
+                format = AudioSdlUtils.FromPcmSampleFormat(pcmProvider.Format.SampleFormat),
+                channels = (byte)pcmProvider.Format.Channels,
                 samples = options.DeviceBufferFrames,
-                callback = audioCallback,
+                callback = OnAudioCallback,
                 userdata = IntPtr.Zero,
             };
+            deviceId = SDL.SDL_OpenAudioDevice(options.DeviceName, 0,
+                ref providerSpec, out var matchedSpec, 0);
 
-            createdDeviceId = SDL.SDL_OpenAudioDevice(options.DeviceName!, 0, ref desiredSpec, out var obtainedSpec, 0);
-            if (createdDeviceId == 0)
-                throw SdlAudioInterop.CreateSdlException("open audio output device");
+            if (deviceId == 0)
+                throw AudioSdlUtils.CreateSdlException("open audio output device");
 
-            var obtainedFormat = new PcmFormat(
-                obtainedSpec.freq,
-                obtainedSpec.channels,
-                SdlAudioInterop.GetPcmSampleFormat(obtainedSpec.format));
+            var matchedFormat = new PcmFormat(
+                matchedSpec.freq,
+                matchedSpec.channels,
+                AudioSdlUtils.ToPcmSampleFormat(matchedSpec.format));
+            if (pcmProvider.Format != matchedFormat)
+                throw new ArgumentException(
+                    $"PCM provider format mismatched with device. Provider={pcmProvider.Format}, Device={matchedFormat}.");
 
-            if (obtainedFormat != format)
-                throw new NotSupportedException($"Audio device format mismatch. Provider={format}, Device={obtainedFormat}.");
+            var fullPrefetchBlockNum = (long)pcmFormat.SampleRate * options.PrefetchMs / 1000;
+            var fullPrefetchBytes = checked((int)(pcmFormat.BlockAlign * fullPrefetchBlockNum));
+            bufferSizeBytes = ThrowIfNotAligned(nameof(bufferSizeBytes), fullPrefetchBytes);
 
-            this.provider = provider;
-            deviceId = createdDeviceId;
-            outputFormat = format;
-
-            minReadBytes = AlignToBlock(Math.Max(
-                outputFormat.BlockAlign,
-                checked((int)obtainedSpec.samples * outputFormat.BlockAlign)));
-
-            targetBufferedBytes = AlignToBlock(Math.Max(
-                minReadBytes,
-                CalculateBufferedBytes(outputFormat, options.TargetBufferMilliseconds)));
-
-            buffer = new AudioBuffer(targetBufferedBytes);
-            readBuffer = new byte[targetBufferedBytes];
+            outputBuffer = new AudioBuffer(bufferSizeBytes);
+            pullBuffer = new byte[bufferSizeBytes];
         }
         catch
         {
-            if (createdDeviceId != 0)
-                SDL.SDL_CloseAudioDevice(createdDeviceId);
-            sdlAudioSubsystemLease.Dispose();
+            if (deviceId != 0)
+                SDL.SDL_CloseAudioDevice(deviceId);
             throw;
         }
     }
 
-    public PcmFormat OutputFormat => outputFormat;
-
-    public bool IsEndOfStream
-    {
-        get
-        {
-            lock (lifecycleLock)
-            {
-                ThrowIfDisposed();
-                return provider.IsEndOfStream;
-            }
-        }
-    }
-
-    public bool HasBufferedAudio
-    {
-        get
-        {
-            lock (lifecycleLock)
-            {
-                ThrowIfDisposed();
-                return buffer.HasData;
-            }
-        }
-    }
+    public PcmFormat PcmFormat => pcmFormat;
+    public bool IsEndOfStream => pcmProvider.IsEndOfStream;
+    public bool HasBufferedAudio => outputBuffer.HasData;
+    public bool Disposed => disposed;
 
     public void ResumeDevice()
     {
-        lock (lifecycleLock)
-        {
-            ThrowIfDisposed();
-            SDL.SDL_PauseAudioDevice(deviceId, 0);
-        }
+        SDL.SDL_PauseAudioDevice(deviceId, 0);
     }
 
     public void PauseDevice()
     {
-        lock (lifecycleLock)
-        {
-            ThrowIfDisposed();
-            SDL.SDL_PauseAudioDevice(deviceId, 1);
-        }
+        SDL.SDL_PauseAudioDevice(deviceId, 1);
     }
 
-    public void ClearBufferAndPauseDevice()
+    public void PauseDeviceAndClearBuffer()
     {
-        lock (lifecycleLock)
-        {
-            if (disposed)
-                return;
-
-            buffer.Clear();
-            SDL.SDL_PauseAudioDevice(deviceId, 1);
-        }
+        SDL.SDL_PauseAudioDevice(deviceId, 1);
+        outputBuffer.Clear();
     }
 
-    public bool PumpOnce()
+    public void ClearBuffer()
     {
-        lock (lifecycleLock)
-        {
-            ThrowIfDisposed();
+        outputBuffer.Clear();
+    }
 
-            var bufferedBytes = buffer.Length;
-            if (bufferedBytes >= targetBufferedBytes)
-                return true;
+    // Pull from PCM provider to fill output buffer.
+    // Return false only if absolutely no data in both provider and output buffer.
+    public bool FillOutputBuffer()
+    {
+        if (outputBuffer.Length >= bufferSizeBytes)
+            return true;
 
-            if (provider.IsEndOfStream)
-                return buffer.HasData;
+        if (pcmProvider.IsEndOfStream)
+            return outputBuffer.HasData;
 
-            var bytesToRead = AlignToBlock(Math.Max(minReadBytes, targetBufferedBytes - bufferedBytes));
-            EnsureReadBuffer(bytesToRead);
+        var bufferRemainSpace = bufferSizeBytes - outputBuffer.Length;
+        var maxCanPullBytes = bufferRemainSpace - bufferRemainSpace % pcmFormat.BlockAlign;
+        ThrowIfNotAligned(nameof(maxCanPullBytes), maxCanPullBytes);
 
-            var bytesRead = provider.Read(readBuffer.AsSpan(0, bytesToRead));
-            if (bytesRead > 0)
-                buffer.Append(readBuffer, 0, bytesRead);
+        var bytesPull = pcmProvider.Read(pullBuffer.AsSpan(0, maxCanPullBytes));
+        if (bytesPull > 0)
+            outputBuffer.Append(pullBuffer, 0, bytesPull);
 
-            return !provider.IsEndOfStream || buffer.HasData;
-        }
+        return !pcmProvider.IsEndOfStream || outputBuffer.HasData;
     }
 
     public void Dispose()
     {
-        lock (lifecycleLock)
-        {
-            if (disposed)
-                return;
-
-            disposed = true;
-            SDL.SDL_PauseAudioDevice(deviceId, 1);
-        }
-
+        if (disposed)
+            return;
+        SDL.SDL_PauseAudioDevice(deviceId, 1);
         SDL.SDL_CloseAudioDevice(deviceId);
-        provider.Dispose();
-        sdlAudioSubsystemLease.Dispose();
+        disposed = true;
         GC.SuppressFinalize(this);
     }
 
-    private static int CalculateBufferedBytes(PcmFormat format, int milliseconds)
+    private int ThrowIfNotAligned(string name, int value)
     {
-        var bytes = (long)format.SampleRate * format.BlockAlign * milliseconds / 1000;
-        return checked((int)Math.Max(format.BlockAlign, bytes));
-    }
-
-    private int AlignToBlock(int value)
-    {
-        var remainder = value % outputFormat.BlockAlign;
-        if (remainder == 0)
+        if (value <= 0)
+            throw new ArgumentException(
+                $"Aligned-Required value cannot less than 1. (<{name}={value}> at AudioOutputCore)");
+        if (value % pcmFormat.BlockAlign == 0)
             return value;
-
-        return checked(value + outputFormat.BlockAlign - remainder);
+        throw new ArgumentException($"Value <{name}={value}> at AudioOutputCore is not aligned.");
     }
 
-    private void EnsureReadBuffer(int requiredBytes)
+    private ulong bytesCommit = 0;
+
+    public ulong BytesCommit => bytesCommit;
+
+    public void ResetCommitCount()
     {
-        if (readBuffer.Length >= requiredBytes)
-            return;
-
-        readBuffer = new byte[requiredBytes];
+        bytesCommit = 0;
     }
 
+    // Key: Through system device-initiated callback,
+    // fill data stream into the system-provided unmanaged heap.
     private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
     {
         if (len <= 0)
             return;
-
-        buffer.FillStream(stream, len);
-    }
-
-    private void ThrowIfDisposed()
-    {
-        if (disposed)
-            throw new ObjectDisposedException(nameof(AudioOutputCore));
+        bytesCommit += (ulong)outputBuffer.FillStream(stream, len);
     }
 }

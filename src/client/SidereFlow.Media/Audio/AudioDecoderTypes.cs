@@ -2,7 +2,7 @@ using FFmpeg.AutoGen;
 
 namespace SidereFlow.Media.Audio;
 
-public readonly record struct AudioDecoderOutputFormat(
+internal readonly record struct AudioDecoderOutputFormat(
     int SampleRate,
     int Channels,
     AVSampleFormat SampleFormat,
@@ -11,7 +11,7 @@ public readonly record struct AudioDecoderOutputFormat(
     public int BlockAlign => Channels * BytesPerSample;
 }
 
-public readonly record struct AudioDecoderChunk(
+internal readonly record struct AudioDecoderChunk(
     byte[] Buffer,
     int Offset,
     int Length,

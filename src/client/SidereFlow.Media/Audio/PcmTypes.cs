@@ -1,10 +1,11 @@
 namespace SidereFlow.Media.Audio;
 
+// PCM memory layout must be interleaved.
+// SampleRate is in Hz.
 public readonly record struct PcmFormat(
     int SampleRate,
     int Channels,
-    PcmSampleFormat SampleFormat,
-    bool IsInterleaved = true)
+    PcmSampleFormat SampleFormat)
 {
     public int BytesPerSample => SampleFormat switch
     {

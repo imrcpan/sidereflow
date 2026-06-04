@@ -14,8 +14,6 @@ internal static class AudioDevice
 
     public static AudioDeviceInfo[] ScanDevices()
     {
-        using var lease = SdlAudioSubsystemLease.Acquire();
-
         var driverName = Normalize(SDL.SDL_GetCurrentAudioDriver());
         var devices = new List<AudioDeviceInfo>
         {
@@ -29,7 +27,7 @@ internal static class AudioDevice
 
         var deviceCount = SDL.SDL_GetNumAudioDevices(0);
         if (deviceCount < 0)
-            throw SdlAudioInterop.CreateSdlException("enumerate audio output devices");
+            throw AudioSdlUtils.CreateSdlException("enumerate audio output devices");
 
         for (var index = 0; index < deviceCount; index++)
         {
@@ -55,7 +53,7 @@ internal static class AudioDevice
         var desiredSpec = new SDL.SDL_AudioSpec
         {
             freq = ProbePcmFormat.SampleRate,
-            format = SdlAudioInterop.GetSdlAudioFormat(ProbePcmFormat.SampleFormat),
+            format = AudioSdlUtils.FromPcmSampleFormat(ProbePcmFormat.SampleFormat),
             channels = (byte)ProbePcmFormat.Channels,
             samples = 4096,
             callback = ProbeCallback,
@@ -68,12 +66,12 @@ internal static class AudioDevice
         {
             deviceId = SDL.SDL_OpenAudioDevice(name!, 0, ref desiredSpec, out var obtainedSpec, ProbeAllowedChanges);
             if (deviceId == 0)
-                throw SdlAudioInterop.CreateSdlException($"probe audio device '{displayName}'");
+                throw AudioSdlUtils.CreateSdlException($"probe audio device '{displayName}'");
 
             var outputFormat = new PcmFormat(
                 obtainedSpec.freq,
                 obtainedSpec.channels,
-                SdlAudioInterop.GetPcmSampleFormat(obtainedSpec.format));
+                AudioSdlUtils.ToPcmSampleFormat(obtainedSpec.format));
 
             return new AudioDeviceInfo(
                 deviceIndex,

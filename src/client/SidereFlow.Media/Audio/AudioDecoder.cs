@@ -3,7 +3,7 @@ using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-public sealed class AudioDecoder : IPcmProvider
+internal class AudioDecoder : IPcmProvider
 {
     private readonly AudioDecoderCore reader;
     private byte[] readBuffer;
@@ -73,6 +73,11 @@ public sealed class AudioDecoder : IPcmProvider
         return reader.ReadInto(destination);
     }
 
+    public TimeSpan GetTotalTime()
+    {
+        throw new NotImplementedException();
+    }
+
     public void Dispose()
     {
         if (disposed)
@@ -80,5 +85,6 @@ public sealed class AudioDecoder : IPcmProvider
         disposed = true;
         readBuffer = [];
         reader.Dispose();
+        GC.SuppressFinalize(this);
     }
 }
