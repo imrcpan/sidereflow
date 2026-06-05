@@ -3,7 +3,7 @@ using SidereFlow.Media.FFmpeg;
 namespace SidereFlow.Media.Audio;
 
 internal sealed unsafe class AudioDecoderPump(
-    AudioDecoderPipeline pipeline,
+    AudioDecoderContext context,
     AudioDecoderOutBuffer outBuffer,
     DecodeState decodeState)
 {
@@ -13,19 +13,19 @@ internal sealed unsafe class AudioDecoderPump(
     {
         while (true)
         {
-            var receiveResult = pipeline.CodecContext.ReceiveFrame(pipeline.Frame);
+            var receiveResult = context.CodecContext.ReceiveFrame(context.Frame);
 
             // Case 1: Success receive one frame.
             if (receiveResult >= 0)
             {
                 try
                 {
-                    var resample = pipeline.ResampleContext.Convert(pipeline.Frame);
+                    var resample = context.ResampleContext.Convert(context.Frame);
                     outBuffer.ReplaceWithNew(resample);
                 }
                 finally
                 {
-                    pipeline.Frame.Unref();
+                    context.Frame.Unref();
                 }
                 if (!outBuffer.IsEmpty)
                     return true;
@@ -36,7 +36,7 @@ internal sealed unsafe class AudioDecoderPump(
             // Resampler internally may have pending delayed samples.
             if (FfmpegError.IsEndOfFile(receiveResult))
             {
-                var resample = pipeline.ResampleContext.Drain();
+                var resample = context.ResampleContext.Drain();
                 outBuffer.ReplaceWithNew(resample);
                 if (!outBuffer.IsEmpty)
                     return true;
@@ -60,14 +60,14 @@ internal sealed unsafe class AudioDecoderPump(
             if (!decodeState.FlushPacketSent)
             {
                 FfmpegError.ThrowIfError(
-                    pipeline.CodecContext.SendPacket(null),
+                    context.CodecContext.SendPacket(null),
                     "flush audio decoder");
                 decodeState.FlushPacketSent = true;
                 continue;
             }
 
             // Recheck pending delayed samples in resampler.
-            outBuffer.ReplaceWithNew(pipeline.ResampleContext.Drain());
+            outBuffer.ReplaceWithNew(context.ResampleContext.Drain());
             if (!outBuffer.IsEmpty)
                 return true;
 
@@ -82,22 +82,22 @@ internal sealed unsafe class AudioDecoderPump(
     {
         while (true)
         {
-            var readResult = pipeline.FormatContext.ReadFrame(pipeline.Packet);
+            var readResult = context.FormatContext.ReadFrame(context.Packet);
             if (readResult < 0)
             {
                 if (FfmpegError.IsEndOfFile(readResult))
                 {
-                    pipeline.Packet.Unref();
+                    context.Packet.Unref();
                     return false;
                 }
                 FfmpegError.ThrowIfError(readResult, "read next audio packet");
             }
             try
             {
-                if (pipeline.Packet.pointer->stream_index != pipeline.AudioStreamIndex)
+                if (context.Packet.pointer->stream_index != context.AudioStreamIndex)
                     continue;
 
-                var sendResult = pipeline.CodecContext.SendPacket(pipeline.Packet);
+                var sendResult = context.CodecContext.SendPacket(context.Packet);
                 
                 // Input queue of encoder is full.
                 if (FfmpegError.IsAgain(sendResult))
@@ -109,7 +109,7 @@ internal sealed unsafe class AudioDecoderPump(
             }
             finally
             {
-                pipeline.Packet.Unref();
+                context.Packet.Unref();
             }
         }
     }

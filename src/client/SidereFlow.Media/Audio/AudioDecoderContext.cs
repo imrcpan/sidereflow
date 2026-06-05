@@ -4,7 +4,7 @@ using SidereFlow.Media.FFmpeg;
 namespace SidereFlow.Media.Audio;
 
 /*
- * AudioDecoderPipeline - 封装一次音频解码所需的整条 FFmpeg 原生管线
+ * AudioDecoderContext - 封装一次音频解码所需的整条 FFmpeg 原生上下文
  *
  * 这个类只回答一个问题：
  * “为了把某个音频文件解码并重采样成目标 PCM，需要持有哪些原生对象，以及它们如何初始化和释放？”
@@ -12,11 +12,11 @@ namespace SidereFlow.Media.Audio;
  * 它不负责驱动状态机，不负责缓存输出，也不直接对外提供 ReadInto；
  * 它只是原生资源的拥有者与构建者。
  */
-internal sealed unsafe class AudioDecoderPipeline : IDisposable
+internal sealed unsafe class AudioDecoderContext : IDisposable
 {
 
     /*
-     * 构造函数一次性完成整条解码管线搭建：
+     * 构造函数一次性完成整条解码上下文搭建：
      * 1. 打开媒体文件并读取流信息
      * 2. 找到最佳音频流和对应解码器
      * 3. 创建并打开解码器上下文
@@ -26,7 +26,7 @@ internal sealed unsafe class AudioDecoderPipeline : IDisposable
      * 这里采用“局部变量逐步构建，成功后再整体转移所有权”的写法，
      * 这样中途任一步失败，都能在 catch 中精确回收已经创建的资源。
      */
-    public AudioDecoderPipeline(
+    public AudioDecoderContext(
         string filepath,
         int outputSampleRate,
         int outputChannels,

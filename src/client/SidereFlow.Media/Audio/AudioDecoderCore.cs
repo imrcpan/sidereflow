@@ -6,7 +6,7 @@ namespace SidereFlow.Media.Audio;
  * AudioDecoderCore - 对外暴露“拉取 PCM 数据”语义的薄门面
  *
  * 这个类不再直接承载 FFmpeg 全部细节，而是只负责三件事：
- * 1. 组织解码管线对象（pipeline / outBuffer / decodeState / pump）
+ * 1. 组织解码上下文对象（context / outBuffer / decodeState / pump）
  * 2. 对外暴露 ReadInto、OutputFormat、IsEndOfStream 这些上层真正关心的能力
  * 3. 在读取时先消费本地输出缓冲数据，不够时再驱动底层 pump 继续解码
  *
@@ -16,10 +16,10 @@ namespace SidereFlow.Media.Audio;
 internal class AudioDecoderCore : IDisposable
 {
     /*
-     * pipeline 持有整个 FFmpeg 解码与重采样管线的原生资源。
+     * context 持有整个 FFmpeg 解码与重采样管线的原生资源。
      * 其中包括 format/codec/packet/frame/resample 等对象。
      */
-    private readonly AudioDecoderPipeline pipeline;
+    private readonly AudioDecoderContext context;
 
     private readonly AudioDecoderOutBuffer outBuffer = new();
 
@@ -43,7 +43,7 @@ internal class AudioDecoderCore : IDisposable
     /*
      * 构造阶段只做对象装配，不在这里展开复杂的 FFmpeg 状态机细节。
      *
-     * pipeline 负责建立底层原生资源；pump 负责消费 pipeline；
+     * context 负责建立底层原生资源；pump 负责消费 context；
      * outBuffer / decodeState 则是解码过程中的托管状态。
      */
     public AudioDecoderCore(
@@ -52,21 +52,21 @@ internal class AudioDecoderCore : IDisposable
         int outputChannels,
         AVSampleFormat outputSampleFormat)
     {
-        pipeline = new AudioDecoderPipeline(
+        context = new AudioDecoderContext(
             filepath,
             outputSampleRate,
             outputChannels,
             outputSampleFormat);
-        pump = new AudioDecoderPump(pipeline, outBuffer, decodeState);
+        pump = new AudioDecoderPump(context, outBuffer, decodeState);
     }
 
     /*
-     * 对外暴露的输出格式直接来自 pipeline。
+     * 对外暴露的输出格式直接来自 context。
      *
      * 这个格式表示：本解码器最终吐给调用方的 PCM 采样率、声道数、采样格式，
      * 也就是上层需要据此分配缓冲区并做 BlockAlign 对齐的格式。
      */
-    public AudioDecoderOutputFormat OutputFormat => pipeline.OutputFormat;
+    public AudioDecoderOutputFormat OutputFormat => context.OutputFormat;
 
     /*
      * 只有在底层状态机判定流结束，并且 outBuffer 也已经被完全消费完之后，
@@ -140,7 +140,7 @@ internal class AudioDecoderCore : IDisposable
             return;
         disposed = true;
         outBuffer.Clear();
-        pipeline.Dispose();
+        context.Dispose();
         GC.SuppressFinalize(this);
     }
 }
