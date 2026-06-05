@@ -5,7 +5,7 @@ namespace SidereFlow.Media.Audio;
 
 internal class AudioDecoder : IPcmProvider
 {
-    private readonly AudioDecoderCore reader;
+    private readonly AudioDecoderCore core;
     private byte[] readBuffer;
     private bool disposed;
 
@@ -16,7 +16,7 @@ internal class AudioDecoder : IPcmProvider
             AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
             int initBufferFrames = 4096)
     {
-        reader = new AudioDecoderCore(
+        core = new AudioDecoderCore(
             filepath,
             outputSampleRate,
             outputChannels,
@@ -28,14 +28,14 @@ internal class AudioDecoder : IPcmProvider
         readBuffer = new byte[checked(initBufferFrames * OutputFormat.BlockAlign)];
     }
 
-    public AudioDecoderOutputFormat OutputFormat => reader.OutputFormat;
+    public AudioDecoderOutputFormat OutputFormat => core.OutputFormat;
 
     public PcmFormat Format => new(
         OutputFormat.SampleRate,
         OutputFormat.Channels,
         FFmpegPcmMapper.ToPcmSampleFormat(OutputFormat.SampleFormat));
 
-    public bool IsEndOfStream => reader.IsEndOfStream;
+    public bool IsEndOfStream => core.IsEndOfStream;
 
     public AudioDecoderChunk ReadFrames(int requestedFrames)
     {
@@ -53,7 +53,7 @@ internal class AudioDecoder : IPcmProvider
         if (readBuffer.Length < requestedBytes)
             readBuffer = new byte[requestedBytes];
 
-        var bytesRead = reader.ReadInto(readBuffer.AsSpan(0, requestedBytes));
+        var bytesRead = core.ReadInto(readBuffer.AsSpan(0, requestedBytes));
 
         if (bytesRead == 0 && IsEndOfStream)
             return AudioDecoderChunk.EndOfStream;
@@ -66,7 +66,7 @@ internal class AudioDecoder : IPcmProvider
         if (disposed)
             throw new ObjectDisposedException(nameof(AudioDecoder));
 
-        return reader.ReadInto(destination);
+        return core.ReadInto(destination);
     }
 
     public TimeSpan GetTotalTime()
@@ -80,7 +80,7 @@ internal class AudioDecoder : IPcmProvider
             return;
         disposed = true;
         readBuffer = [];
-        reader.Dispose();
+        core.Dispose();
         GC.SuppressFinalize(this);
     }
 }
