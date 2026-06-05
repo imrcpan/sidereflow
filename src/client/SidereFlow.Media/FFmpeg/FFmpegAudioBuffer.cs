@@ -21,7 +21,7 @@ internal sealed unsafe class FFmpegAudioBuffer : IDisposable
         byte** createdPointer = null;
         var createdLineSize = 0;
 
-        FfmpegError.ThrowIfError(
+        FFmpegError.ThrowIfError(
             ffmpeg.av_samples_alloc_array_and_samples(
                 &createdPointer,
                 &createdLineSize,
@@ -58,7 +58,7 @@ internal sealed unsafe class FFmpegAudioBuffer : IDisposable
             sampleCount,
             sampleFormat,
             1);
-        FfmpegError.ThrowIfError(size, "measure audio sample buffer");
+        FFmpegError.ThrowIfError(size, "measure audio sample buffer");
         lineSize = measuredLineSize;
         return size;
     }

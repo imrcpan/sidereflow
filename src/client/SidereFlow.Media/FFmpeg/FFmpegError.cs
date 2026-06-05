@@ -3,7 +3,7 @@ using FFmpeg.AutoGen;
 
 namespace SidereFlow.Media.FFmpeg;
 
-internal static unsafe class FfmpegError
+internal static unsafe class FFmpegError
 {
     public static void ThrowIfError(int errorCode, string? action = null)
     {

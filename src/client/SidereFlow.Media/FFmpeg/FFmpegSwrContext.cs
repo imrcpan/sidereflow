@@ -23,7 +23,7 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
         try
         {
             SwrContext* createdPointer = null;
-            FfmpegError.ThrowIfError(
+            FFmpegError.ThrowIfError(
                 ffmpeg.swr_alloc_set_opts2(
                     &createdPointer,
                     &outputChannelLayout,
@@ -39,7 +39,7 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
             if (createdPointer == null)
                 throw new Exception("Unable to allocate FFmpeg resample context.");
 
-            FfmpegError.ThrowIfError(
+            FFmpegError.ThrowIfError(
                 ffmpeg.swr_init(createdPointer),
                 "initialize resample context");
 
@@ -58,7 +58,7 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
     {
         var outputSamples = ffmpeg.swr_get_out_samples(pointer, frame.SampleCount);
         if (outputSamples <= 0)
-            return Array.Empty<byte>();
+            return [];
 
         using var buffer = new FFmpegAudioBuffer(
             outputChannels,
@@ -71,7 +71,7 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
             buffer.capacitySamples,
             frame.pointer->extended_data,
             frame.SampleCount);
-        FfmpegError.ThrowIfError(convertedSamples, "resample decoded audio frame");
+        FFmpegError.ThrowIfError(convertedSamples, "resample decoded audio frame");
 
         return buffer.CopyToManaged(convertedSamples);
     }
@@ -93,11 +93,19 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
             buffer.capacitySamples,
             null,
             0);
-        FfmpegError.ThrowIfError(convertedSamples, "drain resample buffer");
+        FFmpegError.ThrowIfError(convertedSamples, "drain resample buffer");
 
         return buffer.CopyToManaged(convertedSamples);
     }
 
+    public void Reset()
+    {
+        ffmpeg.swr_close(pointer);
+        FFmpegError.ThrowIfError(
+            ffmpeg.swr_init(pointer),
+            "reinitialize resample context");
+    }
+    
     public void Dispose()
     {
         if (disposed)

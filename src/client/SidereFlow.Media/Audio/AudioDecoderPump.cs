@@ -2,13 +2,14 @@ using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-internal sealed unsafe class AudioDecoderPump(
+internal class AudioDecoderPump(
     AudioDecoderContext context,
     AudioDecoderOutBuffer outBuffer,
     DecodeState decodeState)
 {
     // Produce the next segment of PCM data deliverable to the upper layer as much as possible.
     // Return false only if stream is completely end.
+    // AudioDecoderOutBuffer will be overwritten.
     public bool TryDecodeNextChunk()
     {
         while (true)
@@ -34,7 +35,7 @@ internal sealed unsafe class AudioDecoderPump(
 
             // Case 2: Decoder report EOF.
             // Resampler internally may have pending delayed samples.
-            if (FfmpegError.IsEndOfFile(receiveResult))
+            if (FFmpegError.IsEndOfFile(receiveResult))
             {
                 var resample = context.ResampleContext.Drain();
                 outBuffer.ReplaceWithNew(resample);
@@ -45,8 +46,8 @@ internal sealed unsafe class AudioDecoderPump(
             }
 
             // Case 3: Unrecoverable error.
-            if (!FfmpegError.IsAgain(receiveResult))
-                FfmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
+            if (!FFmpegError.IsAgain(receiveResult))
+                FFmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
 
             // Case 4: Receive EAGAIN.
             // Means decoder need more packet input.
@@ -59,7 +60,7 @@ internal sealed unsafe class AudioDecoderPump(
 
             if (!decodeState.FlushPacketSent)
             {
-                FfmpegError.ThrowIfError(
+                FFmpegError.ThrowIfError(
                     context.CodecContext.SendPacket(null),
                     "flush audio decoder");
                 decodeState.FlushPacketSent = true;
@@ -85,26 +86,27 @@ internal sealed unsafe class AudioDecoderPump(
             var readResult = context.FormatContext.ReadFrame(context.Packet);
             if (readResult < 0)
             {
-                if (FfmpegError.IsEndOfFile(readResult))
+                if (FFmpegError.IsEndOfFile(readResult))
                 {
                     context.Packet.Unref();
                     return false;
                 }
-                FfmpegError.ThrowIfError(readResult, "read next audio packet");
+                FFmpegError.ThrowIfError(readResult, "read next audio packet");
             }
             try
             {
-                if (context.Packet.pointer->stream_index != context.AudioStreamIndex)
+                if (context.Packet.PacketStreamIndex != context.AudioStreamIndex)
                     continue;
+                context.LastAvailablePacketPts = context.Packet.Pts;
 
                 var sendResult = context.CodecContext.SendPacket(context.Packet);
-                
+
                 // Input queue of encoder is full.
-                if (FfmpegError.IsAgain(sendResult))
+                if (FFmpegError.IsAgain(sendResult))
                     return true;
 
-                FfmpegError.ThrowIfError(sendResult, "submit audio packet to decoder");
-                
+                FFmpegError.ThrowIfError(sendResult, "submit audio packet to decoder");
+
                 return true;
             }
             finally

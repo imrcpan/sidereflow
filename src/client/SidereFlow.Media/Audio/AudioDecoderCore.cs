@@ -29,25 +29,42 @@ internal class AudioDecoderCore : IDisposable
     private bool disposed;
     public bool Disposed => disposed;
 
-    public int ReadInto(Span<byte> destination)
+    public int ReadInto(Span<byte> dest)
     {
-        if (destination.Length == 0)
+        if (dest.Length == 0)
             return 0;
 
-        if (destination.Length % OutputFormat.BlockAlign != 0)
+        if (dest.Length % OutputFormat.BlockAlign != 0)
             throw new ArgumentException(
                 $"Destination length must align with block size {OutputFormat.BlockAlign}.");
 
         var copied = 0;
-        while (copied < destination.Length)
+        while (copied < dest.Length)
         {
-            copied += outBuffer.CopyTo(destination[copied..]);
-            if (copied >= destination.Length)
+            copied += outBuffer.CopyTo(dest[copied..]);
+            if (copied >= dest.Length)
                 break;
             if (!pump.TryDecodeNextChunk())
                 break;
         }
         return copied;
+    }
+
+    public TimeSpan GetFormatTimeTotal()
+    {
+        var streamIndex = context.AudioStreamIndex;
+        return context.FormatContext.GetStreamDuration(streamIndex);
+    }
+
+    public TimeSpan GetFormatTimeCurrent()
+    {
+        var streamIndex = context.AudioStreamIndex;
+        var pts = context.LastAvailablePacketPts;
+        return context.FormatContext.GetCurrentTime(streamIndex, pts);
+    }
+
+    public void Seek(TimeSpan time)
+    {
     }
 
     public void Dispose()

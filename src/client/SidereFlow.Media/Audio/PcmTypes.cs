@@ -182,5 +182,5 @@ public interface IPcmProvider : IDisposable
      * 在对象已释放后，实现应抛出 ObjectDisposedException；如果 destination
      * 长度违反对齐要求或其他实现规定，也可以抛出 ArgumentException。
      */
-    int Read(Span<byte> destination);
+    int Read(Span<byte> dest);
 }

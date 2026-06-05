@@ -3,7 +3,31 @@ using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-internal unsafe class AudioDecoderContext : IDisposable
+internal static unsafe class AudioDecoderContextUnsafeBuilder
+{
+    public static void BuildCodecContext(
+        string filepath,
+        FFmpegFormatContext formatContext,
+        out FFmpegCodecContext codecContext,
+        out int streamIndex)
+    {
+        streamIndex = formatContext.FindBestAudioStream(out var codec);
+        FFmpegError.ThrowIfError(
+            streamIndex,
+            $"find audio stream for file <{filepath}>");
+
+        if (codec == null)
+            throw new InvalidOperationException($"No decoder found for file <{filepath}>.");
+
+        var audioStream = formatContext.GetStream(streamIndex);
+        codecContext = new FFmpegCodecContext(codec);
+        codecContext.ApplyCodecParameters(audioStream->codecpar);
+        codecContext.EnsureAudioChannelLayout(audioStream->codecpar);
+        codecContext.Open(codec);
+    }
+}
+
+internal class AudioDecoderContext : IDisposable
 {
     public AudioDecoderContext(
         string filepath,
@@ -19,19 +43,10 @@ internal unsafe class AudioDecoderContext : IDisposable
         {
             FormatContext = new FFmpegFormatContext(filepath);
 
-            var streamIndex = FormatContext.FindBestAudioStream(out var codec);
-            FfmpegError.ThrowIfError(
-                streamIndex,
-                $"find audio stream for file <{filepath}>");
-
-            if (codec == null)
-                throw new InvalidOperationException($"No decoder found for file <{filepath}>.");
-
-            var audioStream = FormatContext.GetStream(streamIndex);
-            CodecContext = new FFmpegCodecContext(codec);
-            CodecContext.ApplyCodecParameters(audioStream->codecpar);
-            CodecContext.EnsureAudioChannelLayout(audioStream->codecpar);
-            CodecContext.Open(codec);
+            AudioDecoderContextUnsafeBuilder.BuildCodecContext(
+                filepath, FormatContext,
+                out var codecContext, out var streamIndex);
+            CodecContext = codecContext;
 
             Packet = new FFmpegPacket();
             Frame = new FFmpegFrame();
@@ -63,7 +78,10 @@ internal unsafe class AudioDecoderContext : IDisposable
 
     public int AudioStreamIndex { get; }
     public FFmpegPacket Packet { get; }
+    public long LastAvailablePacketPts { get; set; }
     public FFmpegFrame Frame { get; }
+    public TimeSpan LastAvailableFrameTime { get; set; }
+    public TimeSpan LastAvailableNoZeroFrameTime { get; set; }
     public AudioDecoderOutputFormat OutputFormat { get; }
 
     public FFmpegFormatContext FormatContext { get; }

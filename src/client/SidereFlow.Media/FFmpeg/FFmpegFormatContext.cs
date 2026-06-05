@@ -11,13 +11,13 @@ internal sealed unsafe class FFmpegFormatContext : IDisposable
     public FFmpegFormatContext(string filepath)
     {
         AVFormatContext* createdPointer = null;
-        FfmpegError.ThrowIfError(
+        FFmpegError.ThrowIfError(
             ffmpeg.avformat_open_input(&createdPointer, filepath, null, null),
             $"open audio source '{filepath}'");
 
         try
         {
-            FfmpegError.ThrowIfError(
+            FFmpegError.ThrowIfError(
                 ffmpeg.avformat_find_stream_info(createdPointer, null),
                 $"read stream info for '{filepath}'");
             pointer = createdPointer;
@@ -51,6 +51,31 @@ internal sealed unsafe class FFmpegFormatContext : IDisposable
     public int ReadFrame(FFmpegPacket packet)
     {
         return ffmpeg.av_read_frame(pointer, packet.pointer);
+    }
+
+    public void SeekFrame(int streamIndex, long timestamp, int flags)
+    {
+        FFmpegError.ThrowIfError(
+            ffmpeg.av_seek_frame(pointer, streamIndex, timestamp, flags),
+            $"seek audio stream {streamIndex} to timestamp {timestamp}");
+    }
+
+    public TimeSpan GetStreamDuration(int streamIndex)
+    {
+        var stream = pointer->streams[streamIndex];
+        if (stream->duration == ffmpeg.AV_NOPTS_VALUE)
+            return TimeSpan.Zero;
+        var seconds = stream->duration * ffmpeg.av_q2d(stream->time_base);
+        return TimeSpan.FromSeconds(seconds);
+    }
+
+    public TimeSpan GetCurrentTime(int streamIndex, long pts)
+    {
+        if (pts == ffmpeg.AV_NOPTS_VALUE)
+            return TimeSpan.Zero;
+        var stream = pointer->streams[streamIndex];
+        var seconds = pts * ffmpeg.av_q2d(stream->time_base);
+        return TimeSpan.FromSeconds(seconds);
     }
 
     public void Dispose()

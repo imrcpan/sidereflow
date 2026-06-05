@@ -1,6 +1,6 @@
 namespace SidereFlow.Media.Audio;
 
-internal sealed class AudioDecoderOutBuffer
+internal class AudioDecoderOutBuffer
 {
     private byte[] buffer = [];
 
@@ -10,13 +10,13 @@ internal sealed class AudioDecoderOutBuffer
     public bool IsEmpty => AvailableBytes == 0;
     public int AvailableBytes => length - offset;
 
-    public int CopyTo(Span<byte> destination)
+    public int CopyTo(Span<byte> dest)
     {
         if (AvailableBytes <= 0)
             return 0;
 
-        var bytesToCopy = Math.Min(destination.Length, AvailableBytes);
-        buffer.AsSpan(offset, bytesToCopy).CopyTo(destination);
+        var bytesToCopy = Math.Min(dest.Length, AvailableBytes);
+        buffer.AsSpan(offset, bytesToCopy).CopyTo(dest);
         offset += bytesToCopy;
 
         if (offset >= length)

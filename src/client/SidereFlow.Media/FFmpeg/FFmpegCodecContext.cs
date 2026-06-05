@@ -21,7 +21,7 @@ internal sealed unsafe class FFmpegCodecContext : IDisposable
 
     public void ApplyCodecParameters(AVCodecParameters* codecParameters)
     {
-        FfmpegError.ThrowIfError(
+        FFmpegError.ThrowIfError(
             ffmpeg.avcodec_parameters_to_context(pointer, codecParameters),
             "copy codec parameters into decoder context");
     }
@@ -42,7 +42,7 @@ internal sealed unsafe class FFmpegCodecContext : IDisposable
 
     public void Open(AVCodec* codec)
     {
-        FfmpegError.ThrowIfError(
+        FFmpegError.ThrowIfError(
             ffmpeg.avcodec_open2(pointer, codec, null),
             "open audio decoder");
     }
@@ -58,6 +58,11 @@ internal sealed unsafe class FFmpegCodecContext : IDisposable
     public int ReceiveFrame(FFmpegFrame frame)
     {
         return ffmpeg.avcodec_receive_frame(pointer, frame.pointer);
+    }
+
+    public void FlushBuffers()
+    {
+        ffmpeg.avcodec_flush_buffers(pointer);
     }
 
     public void Dispose()

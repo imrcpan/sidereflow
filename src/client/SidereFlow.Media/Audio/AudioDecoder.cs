@@ -61,12 +61,12 @@ internal class AudioDecoder : IPcmProvider
         return new AudioDecoderChunk(readBuffer, 0, bytesRead, IsEndOfStream);
     }
 
-    public int Read(Span<byte> destination)
+    public int Read(Span<byte> dest)
     {
         if (disposed)
             throw new ObjectDisposedException(nameof(AudioDecoder));
 
-        return core.ReadInto(destination);
+        return core.ReadInto(dest);
     }
 
     public TimeSpan GetTotalTime()

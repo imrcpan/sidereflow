@@ -16,7 +16,7 @@ internal sealed unsafe class OpenedAudioDecoder : IDisposable
         FormatContext = new FFmpegFormatContext(filepath);
 
         StreamIndex = FormatContext.FindBestAudioStream(out var codec);
-        FfmpegError.ThrowIfError(StreamIndex, $"find audio stream for '{filepath}'");
+        FFmpegError.ThrowIfError(StreamIndex, $"find audio stream for '{filepath}'");
         if (codec == null)
             throw new InvalidOperationException($"No decoder found for '{filepath}'.");
 
@@ -37,10 +37,10 @@ internal sealed unsafe class OpenedAudioDecoder : IDisposable
             var readResult = FormatContext.ReadFrame(Packet);
             if (readResult < 0)
             {
-                if (FfmpegError.IsEndOfFile(readResult))
+                if (FFmpegError.IsEndOfFile(readResult))
                     return false;
 
-                FfmpegError.ThrowIfError(readResult, "read next audio packet");
+                FFmpegError.ThrowIfError(readResult, "read next audio packet");
             }
 
             try
@@ -48,7 +48,7 @@ internal sealed unsafe class OpenedAudioDecoder : IDisposable
                 if (Packet.pointer->stream_index != StreamIndex)
                     continue;
 
-                FfmpegError.ThrowIfError(
+                FFmpegError.ThrowIfError(
                     CodecContext.SendPacket(Packet),
                     "submit audio packet to decoder");
 
@@ -57,9 +57,9 @@ internal sealed unsafe class OpenedAudioDecoder : IDisposable
                     var receiveResult = CodecContext.ReceiveFrame(Frame);
                     if (receiveResult >= 0)
                         return true;
-                    if (FfmpegError.IsAgain(receiveResult))
+                    if (FFmpegError.IsAgain(receiveResult))
                         break;
-                    FfmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
+                    FFmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
                 }
             }
             finally
