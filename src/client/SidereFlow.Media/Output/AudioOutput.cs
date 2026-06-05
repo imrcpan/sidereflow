@@ -13,7 +13,7 @@ internal enum AudioOutputState
 
 internal class AudioOutputOptions
 {
-    public required string? DeviceName;
+    public required string DeviceName;
     public int PrefetchMs = 500;
     public readonly ushort DeviceBufferFrames = 4096;
 }
@@ -41,10 +41,8 @@ internal class AudioOutput(IPcmProvider provider, AudioOutputOptions options) : 
             ThrowIfDisposed();
             ThrowIfStopped();
 
-            if (taskPullAudio == null || taskPullAudio.IsCompleted)
+            if (taskPullAudio == null)
                 taskPullAudio = TaskPullAudio();
-
-            pullingPause = false;
 
             if (state == AudioOutputState.Playing)
                 return;
@@ -75,51 +73,34 @@ internal class AudioOutput(IPcmProvider provider, AudioOutputOptions options) : 
             if (state is AudioOutputState.Disposed or AudioOutputState.Stopped)
                 return;
 
-            pullingPause = true;
             state = AudioOutputState.Stopped;
         }
 
         core.PauseDeviceAndClearBuffer();
     }
 
-    private volatile bool pullingPause;
+    private bool pullingPause = false;
 
     private async Task TaskPullAudio()
     {
         var token = cts.Token;
-        try
+        while (true)
         {
-            while (true)
+            if (token.IsCancellationRequested)
+                break;
+            if (!pullingPause)
             {
-                if (token.IsCancellationRequested)
+                if (!core.FillOutputBuffer())
                     break;
-                if (!pullingPause)
-                {
-                    if (!core.FillOutputBuffer())
-                        break;
-                }
-                await Task.Delay(20, token);
             }
+            await Task.Delay(20, token);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-        }
-
-        if (!token.IsCancellationRequested)
-            OnAudioEnd();
+        OnAudioEnd();
     }
 
     private void OnAudioEnd()
     {
-        lock (stateLock)
-        {
-            if (state is AudioOutputState.Disposed or AudioOutputState.Stopped)
-                return;
-
-            pullingPause = true;
-            core.PauseDevice();
-            state = AudioOutputState.Paused;
-        }
+        Stop();
     }
 
     public ulong BytesCommit => core.BytesCommit;
@@ -127,40 +108,6 @@ internal class AudioOutput(IPcmProvider provider, AudioOutputOptions options) : 
     public void ResetCommitCount() => core.ResetCommitCount();
 
     public void ClearBuffer() => core.ClearBuffer();
-
-    public void Seek(Action seekAction)
-    {
-        lock (stateLock)
-        {
-            ThrowIfDisposed();
-            ThrowIfStopped();
-
-            var shouldResume = state == AudioOutputState.Playing;
-            var pullingPauseBeforeSeek = pullingPause;
-            var succeeded = false;
-
-            pullingPause = true;
-            try
-            {
-                core.PauseDeviceClearBufferAndRun(seekAction);
-                core.ResetCommitCount();
-                succeeded = true;
-            }
-            catch
-            {
-                if (state == AudioOutputState.Playing)
-                    state = AudioOutputState.Paused;
-                throw;
-            }
-            finally
-            {
-                pullingPause = pullingPauseBeforeSeek;
-
-                if (succeeded && shouldResume)
-                    core.ResumeDevice();
-            }
-        }
-    }
 
     public void PullingPause()
     {
@@ -175,9 +122,6 @@ internal class AudioOutput(IPcmProvider provider, AudioOutputOptions options) : 
     public void Dispose()
     {
         cts.Cancel();
-        pullingPause = true;
-        taskPullAudio?.Wait();
-        taskPullAudio = null;
 
         lock (stateLock)
         {
@@ -188,6 +132,8 @@ internal class AudioOutput(IPcmProvider provider, AudioOutputOptions options) : 
         }
 
         core.Dispose();
+        taskPullAudio?.Wait();
+        taskPullAudio = null;
         GC.SuppressFinalize(this);
     }
 

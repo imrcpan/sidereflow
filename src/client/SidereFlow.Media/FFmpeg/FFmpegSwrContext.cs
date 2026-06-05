@@ -98,14 +98,6 @@ internal sealed unsafe class FFmpegSwrContext : IDisposable
         return buffer.CopyToManaged(convertedSamples);
     }
 
-    public void Reset()
-    {
-        ffmpeg.swr_close(pointer);
-        FfmpegError.ThrowIfError(
-            ffmpeg.swr_init(pointer),
-            "reinitialize resample context");
-    }
-
     public void Dispose()
     {
         if (disposed)
