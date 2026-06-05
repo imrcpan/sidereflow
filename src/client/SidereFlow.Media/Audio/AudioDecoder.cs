@@ -6,6 +6,7 @@ namespace SidereFlow.Media.Audio;
 internal class AudioDecoder : IPcmProvider
 {
     private readonly AudioDecoderCore core;
+    private readonly Lock lockObj = new();
     private byte[] readBuffer;
     private bool disposed;
 
@@ -35,7 +36,17 @@ internal class AudioDecoder : IPcmProvider
         OutputFormat.Channels,
         FFmpegPcmMapper.ToPcmSampleFormat(OutputFormat.SampleFormat));
 
-    public bool IsEndOfStream => core.IsEndOfStream;
+    public bool IsEndOfStream
+    {
+        get
+        {
+            lock (lockObj)
+            {
+                ThrowIfDisposed();
+                return core.IsEndOfStream;
+            }
+        }
+    }
 
     public AudioDecoderChunk ReadFrames(int requestedFrames)
     {
@@ -44,34 +55,53 @@ internal class AudioDecoder : IPcmProvider
 
     public AudioDecoderChunk ReadBytes(int requestedBytes)
     {
-        if (requestedBytes <= 0)
-            throw new ArgumentOutOfRangeException(nameof(requestedBytes));
+        lock (lockObj)
+        {
+            ThrowIfDisposed();
 
-        if (IsEndOfStream)
-            return AudioDecoderChunk.EndOfStream;
+            if (requestedBytes <= 0)
+                throw new ArgumentOutOfRangeException(nameof(requestedBytes));
 
-        if (readBuffer.Length < requestedBytes)
-            readBuffer = new byte[requestedBytes];
+            if (core.IsEndOfStream)
+                return AudioDecoderChunk.EndOfStream;
 
-        var bytesRead = core.ReadInto(readBuffer.AsSpan(0, requestedBytes));
+            if (readBuffer.Length < requestedBytes)
+                readBuffer = new byte[requestedBytes];
 
-        if (bytesRead == 0 && IsEndOfStream)
-            return AudioDecoderChunk.EndOfStream;
+            var bytesRead = core.ReadInto(readBuffer.AsSpan(0, requestedBytes));
 
-        return new AudioDecoderChunk(readBuffer, 0, bytesRead, IsEndOfStream);
+            if (bytesRead == 0 && core.IsEndOfStream)
+                return AudioDecoderChunk.EndOfStream;
+
+            return new AudioDecoderChunk(readBuffer, 0, bytesRead, core.IsEndOfStream);
+        }
     }
 
     public int Read(Span<byte> destination)
     {
-        if (disposed)
-            throw new ObjectDisposedException(nameof(AudioDecoder));
-
-        return core.ReadInto(destination);
+        lock (lockObj)
+        {
+            ThrowIfDisposed();
+            return core.ReadInto(destination);
+        }
     }
 
     public TimeSpan GetTotalTime()
     {
-        throw new NotImplementedException();
+        lock (lockObj)
+        {
+            ThrowIfDisposed();
+            return core.TotalTime;
+        }
+    }
+
+    public TimeSpan Seek(TimeSpan position)
+    {
+        lock (lockObj)
+        {
+            ThrowIfDisposed();
+            return core.Seek(position);
+        }
     }
 
     public void Dispose()
@@ -82,5 +112,11 @@ internal class AudioDecoder : IPcmProvider
         readBuffer = [];
         core.Dispose();
         GC.SuppressFinalize(this);
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioDecoder));
     }
 }

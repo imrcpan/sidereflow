@@ -11,6 +11,7 @@ internal class AudioOutputCore : IDisposable
     private readonly int bufferSizeBytes;
     private readonly byte[] pullBuffer;
     private readonly AudioBuffer outputBuffer;
+    private readonly Lock transitionLock = new();
 
     private bool disposed;
 
@@ -77,33 +78,49 @@ internal class AudioOutputCore : IDisposable
     public void PauseDeviceAndClearBuffer()
     {
         SDL.SDL_PauseAudioDevice(deviceId, 1);
-        outputBuffer.Clear();
+        lock (transitionLock)
+            outputBuffer.Clear();
     }
 
     public void ClearBuffer()
     {
-        outputBuffer.Clear();
+        lock (transitionLock)
+            outputBuffer.Clear();
+    }
+
+    public void PauseDeviceClearBufferAndRun(Action action)
+    {
+        SDL.SDL_PauseAudioDevice(deviceId, 1);
+
+        lock (transitionLock)
+        {
+            outputBuffer.Clear();
+            action();
+        }
     }
 
     // Pull from PCM provider to fill output buffer.
     // Return false only if absolutely no data in both provider and output buffer.
     public bool FillOutputBuffer()
     {
-        if (outputBuffer.Length >= bufferSizeBytes)
-            return true;
+        lock (transitionLock)
+        {
+            if (outputBuffer.Length >= bufferSizeBytes)
+                return true;
 
-        if (pcmProvider.IsEndOfStream)
-            return outputBuffer.HasData;
+            if (pcmProvider.IsEndOfStream)
+                return outputBuffer.HasData;
 
-        var bufferRemainSpace = bufferSizeBytes - outputBuffer.Length;
-        var maxCanPullBytes = bufferRemainSpace - bufferRemainSpace % pcmFormat.BlockAlign;
-        ThrowIfNotAligned(nameof(maxCanPullBytes), maxCanPullBytes);
+            var bufferRemainSpace = bufferSizeBytes - outputBuffer.Length;
+            var maxCanPullBytes = bufferRemainSpace - bufferRemainSpace % pcmFormat.BlockAlign;
+            ThrowIfNotAligned(nameof(maxCanPullBytes), maxCanPullBytes);
 
-        var bytesPull = pcmProvider.Read(pullBuffer.AsSpan(0, maxCanPullBytes));
-        if (bytesPull > 0)
-            outputBuffer.Append(pullBuffer, 0, bytesPull);
+            var bytesPull = pcmProvider.Read(pullBuffer.AsSpan(0, maxCanPullBytes));
+            if (bytesPull > 0)
+                outputBuffer.Append(pullBuffer, 0, bytesPull);
 
-        return !pcmProvider.IsEndOfStream || outputBuffer.HasData;
+            return !pcmProvider.IsEndOfStream || outputBuffer.HasData;
+        }
     }
 
     public void Dispose()
@@ -126,13 +143,13 @@ internal class AudioOutputCore : IDisposable
         throw new ArgumentException($"Value <{name}={value}> at AudioOutputCore is not aligned.");
     }
 
-    private ulong bytesCommit = 0;
+    private long bytesCommit;
 
-    public ulong BytesCommit => bytesCommit;
+    public ulong BytesCommit => unchecked((ulong)Interlocked.Read(ref bytesCommit));
 
     public void ResetCommitCount()
     {
-        bytesCommit = 0;
+        Interlocked.Exchange(ref bytesCommit, 0);
     }
 
     // Key: Through system device-initiated callback,
@@ -141,6 +158,7 @@ internal class AudioOutputCore : IDisposable
     {
         if (len <= 0)
             return;
-        bytesCommit += (ulong)outputBuffer.FillStream(stream, len);
+
+        Interlocked.Add(ref bytesCommit, outputBuffer.FillStream(stream, len));
     }
 }

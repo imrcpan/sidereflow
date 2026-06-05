@@ -129,4 +129,48 @@ public sealed class AudioDecoderTests
         Assert.Equal(1, decoder.OutputFormat.Channels);
         Assert.Equal(AVSampleFormat.AV_SAMPLE_FMT_S16, decoder.OutputFormat.SampleFormat);
     }
+
+    [Fact]
+    public void GetTotalTime_ReturnsSourceDuration()
+    {
+        using var decoder = new AudioDecoder(context.Mono16kWavePath);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(300), decoder.GetTotalTime());
+    }
+
+    [Fact]
+    public void Seek_ToBeginning_ReplaysSameAudio()
+    {
+        using var decoder = new AudioDecoder(
+            context.Mono16kWavePath,
+            outputSampleRate: 16000,
+            outputChannels: 1,
+            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
+
+        var first = decoder.ReadFrames(256);
+
+        decoder.Seek(TimeSpan.Zero);
+
+        var replay = decoder.ReadFrames(256);
+
+        Assert.Equal(first.Length, replay.Length);
+        Assert.True(first.Memory.Span.SequenceEqual(replay.Memory.Span));
+    }
+
+    [Fact]
+    public void Seek_AfterEndOfStream_CanReadAgain()
+    {
+        using var decoder = new AudioDecoder(context.Mono16kWavePath);
+
+        while (!decoder.IsEndOfStream)
+            decoder.ReadFrames(512);
+
+        var target = TimeSpan.FromMilliseconds(120);
+        var actual = decoder.Seek(target);
+        var chunk = decoder.ReadFrames(256);
+
+        Assert.Equal(target, actual);
+        Assert.False(decoder.IsEndOfStream);
+        Assert.True(chunk.Length > 0);
+    }
 }

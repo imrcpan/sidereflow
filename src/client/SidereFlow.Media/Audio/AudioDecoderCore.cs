@@ -24,6 +24,7 @@ internal class AudioDecoderCore : IDisposable
     }
 
     public AudioDecoderOutputFormat OutputFormat => context.OutputFormat;
+    public TimeSpan TotalTime => context.TotalTime;
     public bool IsEndOfStream => decodeState.EndOfStream && outBuffer.IsEmpty;
 
     private bool disposed;
@@ -31,6 +32,9 @@ internal class AudioDecoderCore : IDisposable
 
     public int ReadInto(Span<byte> destination)
     {
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioDecoderCore));
+
         if (destination.Length == 0)
             return 0;
 
@@ -48,6 +52,24 @@ internal class AudioDecoderCore : IDisposable
                 break;
         }
         return copied;
+    }
+
+    public TimeSpan Seek(TimeSpan position)
+    {
+        if (disposed)
+            throw new ObjectDisposedException(nameof(AudioDecoderCore));
+
+        outBuffer.Clear();
+        context.Packet.Unref();
+        context.Frame.Unref();
+
+        var normalized = context.Seek(position);
+
+        context.CodecContext.FlushBuffers();
+        context.ResampleContext.Reset();
+        decodeState.Reset();
+
+        return normalized;
     }
 
     public void Dispose()

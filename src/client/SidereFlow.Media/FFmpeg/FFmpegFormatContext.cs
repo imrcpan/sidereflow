@@ -53,6 +53,13 @@ internal sealed unsafe class FFmpegFormatContext : IDisposable
         return ffmpeg.av_read_frame(pointer, packet.pointer);
     }
 
+    public void SeekFrame(int streamIndex, long timestamp, int flags)
+    {
+        FfmpegError.ThrowIfError(
+            ffmpeg.av_seek_frame(pointer, streamIndex, timestamp, flags),
+            $"seek audio stream {streamIndex} to timestamp {timestamp}");
+    }
+
     public void Dispose()
     {
         if (disposed)

@@ -17,28 +17,28 @@ public sealed class AudioDecoderCoreTests
     public void Constructor_WithEmptyPath_Throws()
     {
         Assert.Throws<ArgumentException>(() =>
-            new AudioDecoderCore("", 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+            new AudioDecoderCore("", 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16));
     }
 
     [Fact]
     public void Constructor_WithNonPositiveSampleRate_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new AudioDecoderCore(context.Mono16kWavePath, 0, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+            new AudioDecoderCore(context.Mono16kWavePath, 0, 2, AVSampleFormat.AV_SAMPLE_FMT_S16));
     }
 
     [Fact]
     public void Constructor_WithNonPositiveChannels_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new AudioDecoderCore(context.Mono16kWavePath, 48000, 0, AVSampleFormat.AV_SAMPLE_FMT_S16, null));
+            new AudioDecoderCore(context.Mono16kWavePath, 48000, 0, AVSampleFormat.AV_SAMPLE_FMT_S16));
     }
 
     [Fact]
     public void ReadInto_WithEmptySpan_ReturnsZero()
     {
         using var reader = new AudioDecoderCore(
-            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
+            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16);
 
         Assert.Equal(0, reader.ReadInto(Span<byte>.Empty));
     }
@@ -47,7 +47,7 @@ public sealed class AudioDecoderCoreTests
     public void ReadInto_AfterDispose_Throws()
     {
         var reader = new AudioDecoderCore(
-            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
+            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16);
         reader.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => reader.ReadInto(new byte[4]));
@@ -57,7 +57,7 @@ public sealed class AudioDecoderCoreTests
     public void Dispose_IsIdempotent()
     {
         var reader = new AudioDecoderCore(
-            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
+            context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16);
         reader.Dispose();
         reader.Dispose();
     }
@@ -69,8 +69,7 @@ public sealed class AudioDecoderCoreTests
             context.Mono16kWavePath,
             outputSampleRate: 48000,
             outputChannels: 2,
-            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16,
-            ffmpegRootPath: null);
+            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
 
         var buffer = new byte[reader.OutputFormat.BlockAlign - 1];
 
@@ -84,8 +83,7 @@ public sealed class AudioDecoderCoreTests
             context.Mono16kWavePath,
             outputSampleRate: 48000,
             outputChannels: 2,
-            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16,
-            ffmpegRootPath: null);
+            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
 
         var buffer = new byte[reader.OutputFormat.BlockAlign * 257];
         var totalBytes = 0;
@@ -116,13 +114,32 @@ public sealed class AudioDecoderCoreTests
             context.Stereo48kWavePath,
             outputSampleRate: 48000,
             outputChannels: 2,
-            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16,
-            ffmpegRootPath: null);
+            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
 
         var buffer = new byte[reader.OutputFormat.BlockAlign * 32_768];
         var bytesRead = reader.ReadInto(buffer);
 
         Assert.True(bytesRead > 0);
         Assert.Equal(0, bytesRead % reader.OutputFormat.BlockAlign);
+    }
+
+    [Fact]
+    public void Seek_ToBeginning_ReplaysSameAudio()
+    {
+        using var reader = new AudioDecoderCore(
+            context.Mono16kWavePath,
+            outputSampleRate: 16000,
+            outputChannels: 1,
+            outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
+
+        var first = new byte[reader.OutputFormat.BlockAlign * 256];
+        var replay = new byte[reader.OutputFormat.BlockAlign * 256];
+
+        var firstBytes = reader.ReadInto(first);
+        reader.Seek(TimeSpan.Zero);
+        var replayBytes = reader.ReadInto(replay);
+
+        Assert.Equal(firstBytes, replayBytes);
+        Assert.True(first.AsSpan(0, firstBytes).SequenceEqual(replay.AsSpan(0, replayBytes)));
     }
 }

@@ -60,6 +60,11 @@ internal sealed unsafe class FFmpegCodecContext : IDisposable
         return ffmpeg.avcodec_receive_frame(pointer, frame.pointer);
     }
 
+    public void FlushBuffers()
+    {
+        ffmpeg.avcodec_flush_buffers(pointer);
+    }
+
     public void Dispose()
     {
         if (disposed)
