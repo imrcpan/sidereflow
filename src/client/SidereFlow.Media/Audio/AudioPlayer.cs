@@ -4,10 +4,15 @@ namespace SidereFlow.Media.Audio;
 
 public class AudioPlayer
 {
+    public static string?[] ScanDevices() => AudioDevice.ScanDevices();
+
+    public static void SubsystemInit() => AudioDeviceSubsystem.Init();
+    public static void SubsystemQuit() => AudioDeviceSubsystem.Quit();
+    
     public AudioPlayer(
         string pathAudio,
         string? pathLyrics,
-        AudioDeviceInfo device)
+        string device)
     {
         var output = new AudioOutput(
             provider:,

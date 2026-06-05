@@ -11,7 +11,7 @@ internal enum AudioOutputState
     Disposed,
 }
 
-public class AudioOutputOptions
+internal class AudioOutputOptions
 {
     public required string DeviceName;
     public int PrefetchMs = 500;

@@ -78,15 +78,11 @@ internal unsafe class AudioDecoderCore : IDisposable
     /// <param name="outputSampleRate">目标采样率（Hz），如 48000</param>
     /// <param name="outputChannels">目标声道数，1=单声道，2=立体声</param>
     /// <param name="outputSampleFormat">目标采样格式，如 AV_SAMPLE_FMT_S16（16 位有符号整数）</param>
-    /// <param name="ffmpegRootPath">FFmpeg 原生动态库所在目录，null 则使用系统默认搜索路径</param>
     public AudioDecoderCore(
             string filepath,
             int outputSampleRate,
             int outputChannels,
-            AVSampleFormat outputSampleFormat,
-            string? ffmpegRootPath)
-        // TODO:
-        // fix: remove ffmpegRootPath, use fixed path
+            AVSampleFormat outputSampleFormat)
     {
         // ── 参数校验 ──
         // 只有调用方无法合理检查的边界才在此处校验；
@@ -98,10 +94,6 @@ internal unsafe class AudioDecoderCore : IDisposable
             throw new ArgumentOutOfRangeException(nameof(outputSampleRate));
         if (outputChannels <= 0)
             throw new ArgumentOutOfRangeException(nameof(outputChannels));
-
-        // ── 设置 FFmpeg 原生库路径（进程内全局，通常在首次构造时设置）──
-        if (!string.IsNullOrWhiteSpace(ffmpegRootPath))
-            ffmpeg.RootPath = ffmpegRootPath;
 
         // ── 验证输出采样格式是否被 FFmpeg 支持 ──
         // av_get_bytes_per_sample 返回每个采样点的字节数；返回 <= 0 表示不支持的格式

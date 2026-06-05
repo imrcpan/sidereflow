@@ -1,6 +1,6 @@
 ﻿namespace SidereFlow.Media.Audio;
 
-public class AudioLyrics
+internal class AudioLyrics
 {
     
 }

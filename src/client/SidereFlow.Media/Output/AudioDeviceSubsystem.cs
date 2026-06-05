@@ -2,7 +2,7 @@ using SDL2;
 
 namespace SidereFlow.Media.Output;
 
-public class AudioDeviceSubsystem : IDisposable
+internal static class AudioDeviceSubsystem
 {
     private static bool init = false;
 
@@ -22,10 +22,9 @@ public class AudioDeviceSubsystem : IDisposable
         init = true;
     }
 
-    public void Dispose()
+    public static void Quit()
     {
         SDL.SDL_QuitSubSystem(SDL.SDL_INIT_AUDIO);
         init = false;
-        GC.SuppressFinalize(this);
     }
 }

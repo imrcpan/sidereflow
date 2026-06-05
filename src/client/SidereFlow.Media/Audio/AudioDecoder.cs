@@ -14,17 +14,13 @@ internal class AudioDecoder : IPcmProvider
             int outputSampleRate = 48000,
             int outputChannels = 2,
             AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
-            int initBufferFrames = 4096,
-            string? ffmpegRootPath = null)
-        // TODO:
-        // fix: remove ffmpegRootPath, use fixed path
+            int initBufferFrames = 4096)
     {
         reader = new AudioDecoderCore(
             filepath,
             outputSampleRate,
             outputChannels,
-            outputSampleFormat,
-            ffmpegRootPath);
+            outputSampleFormat);
 
         if (initBufferFrames <= 0)
             throw new ArgumentOutOfRangeException(nameof(initBufferFrames));
