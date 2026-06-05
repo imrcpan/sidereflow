@@ -31,7 +31,7 @@ internal sealed class AudioDecoderOutBuffer
     private int length;
 
     /*
-     * IsEmpty 用于快速判断 pending 是否已经完全被消费干净。
+     * IsEmpty 用于快速判断输出缓冲是否已经完全被消费干净。
      */
     public bool IsEmpty => AvailableBytes == 0;
 
@@ -41,7 +41,7 @@ internal sealed class AudioDecoderOutBuffer
     public int AvailableBytes => length - offset;
 
     /*
-     * 把当前 pending 数据尽可能拷贝到 destination。
+     * 把当前输出缓冲数据尽可能拷贝到 destination。
      *
      * 注意这里不会触发新的解码，只消费已有缓存。
      * 返回值表示本次实际复制了多少字节。
@@ -55,14 +55,14 @@ internal sealed class AudioDecoderOutBuffer
             return 0;
 
         /*
-         * 只能复制“目标还能装多少”和“pending 还剩多少”中的较小值。
+         * 只能复制“目标还能装多少”和“输出缓冲还剩多少”中的较小值。
          */
         var bytesToCopy = Math.Min(destination.Length, AvailableBytes);
         buffer.AsSpan(offset, bytesToCopy).CopyTo(destination);
         offset += bytesToCopy;
 
         /*
-         * 如果这次恰好把 pending 消费完了，就顺手清空内部状态，
+         * 如果这次恰好把输出缓冲消费完了，就顺手清空内部状态，
          * 让后续 IsEmpty / AvailableBytes 判断更直接，也释放对原数组的引用。
          */
         if (offset >= length)
@@ -72,10 +72,10 @@ internal sealed class AudioDecoderOutBuffer
     }
 
     /*
-     * 用一段新的解码结果替换当前 pending 内容。
+     * 用一段新的解码结果替换当前输出缓冲内容。
      *
      * 这里不是“追加”，而是“整体替换”：
-     * 因为上层调用顺序保证只有在旧 pending 已经不够用时才会继续驱动解码，
+     * 因为上层调用顺序保证只有在旧输出缓冲已经不够用时才会继续驱动解码，
      * 所以这里拿到的新数据天然就是“下一段待消费 PCM”。
      */
     public void Replace(byte[] source)
@@ -95,7 +95,7 @@ internal sealed class AudioDecoderOutBuffer
     }
 
     /*
-     * 清空 pending 状态。
+     * 清空输出缓冲状态。
      *
      * 这既用于流结束时的复位，也用于 Dispose 时释放托管数组引用。
      */

@@ -6,7 +6,7 @@ namespace SidereFlow.Media.Audio;
  * 这个类不再直接承载 FFmpeg 全部细节，而是只负责三件事：
  * 1. 组织解码管线对象（pipeline / outBuffer / decodeState / pump）
  * 2. 对外暴露 ReadInto、OutputFormat、IsEndOfStream 这些上层真正关心的能力
- * 3. 在读取时先消费本地 pending 数据，不够时再驱动底层 pump 继续解码
+ * 3. 在读取时先消费本地输出缓冲数据，不够时再驱动底层 pump 继续解码
  *
  * 这样做的好处是：上层只把它当成一个“PCM 拉流器”，而不会被 FFmpeg 的
  * send/receive/read/drain 状态机细节淹没。
@@ -120,7 +120,7 @@ internal sealed class AudioDecoderCore : IDisposable
         while (totalWritten < destination.Length)
         {
             /*
-             * 优先消费已存在的 pending 数据。
+             * 优先消费已存在的输出缓冲数据。
              * 这一步不会触发新的 FFmpeg 解码，只是把之前剩余的数据复制给调用方。
              */
             totalWritten += outBuffer.CopyTo(destination[totalWritten..]);
@@ -128,7 +128,7 @@ internal sealed class AudioDecoderCore : IDisposable
                 break;
 
             /*
-             * pending 不够时，驱动底层状态机继续解码。
+             * 输出缓冲不够时，驱动底层状态机继续解码。
              * 如果 pump 返回 false，表示整个流已被彻底耗尽，没有更多可产出的 PCM。
              */
             if (!pump.TryDecodeNextChunk())
