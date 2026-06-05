@@ -25,7 +25,7 @@ internal sealed class AudioDecoderCore : IDisposable
      * 解码输出是按帧/块产生的，而调用方 ReadInto 的请求长度未必与单次解码产出完全一致，
      * 所以必须有一个中间暂存区来承接多余数据。
      */
-    private readonly AudioDecoderPendingBuffer pendingBuffer = new();
+    private readonly AudioDecoderOutBuffer pendingBuffer = new();
 
     /*
      * decodeState 保存解码状态机运行过程中的几个关键布尔量。

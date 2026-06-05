@@ -25,7 +25,7 @@ internal sealed unsafe class AudioDecoderPump
     /*
      * pendingBuffer 用于接收本次 pump 推进后新产出的 PCM 数据。
      */
-    private readonly AudioDecoderPendingBuffer pendingBuffer;
+    private readonly AudioDecoderOutBuffer pendingBuffer;
 
     /*
      * decodeState 保存当前状态机阶段，例如输入是否已耗尽、是否已 flush。
@@ -34,7 +34,7 @@ internal sealed unsafe class AudioDecoderPump
 
     public AudioDecoderPump(
         AudioDecoderPipeline pipeline,
-        AudioDecoderPendingBuffer pendingBuffer,
+        AudioDecoderOutBuffer pendingBuffer,
         AudioDecoderDecodeState decodeState)
     {
         this.pipeline = pipeline;

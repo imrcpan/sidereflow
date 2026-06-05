@@ -1,7 +1,7 @@
 namespace SidereFlow.Media.Audio;
 
 /*
- * AudioDecoderPendingBuffer - 保存“已解码但尚未被上层取走”的 PCM 数据
+ * AudioDecoderOutBuffer - 保存“已解码但尚未被上层取走”的 PCM 数据
  *
  * 解码器单次产出的 PCM 大小通常和调用方单次 ReadInto 请求长度不一致。
  * 因此需要一个非常轻量的托管缓冲层：
@@ -11,7 +11,7 @@ namespace SidereFlow.Media.Audio;
  * 这个类故意保持非常简单：只管理一个 byte[] 和两个游标，不引入复杂环形结构。
  * 因为这里的语义不是长期队列，而是“上一轮多出来的一小段尾巴”。
  */
-internal sealed class AudioDecoderPendingBuffer
+internal sealed class AudioDecoderOutBuffer
 {
     /*
      * buffer 保存当前挂起的 PCM 数据。
