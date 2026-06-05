@@ -1,3 +1,5 @@
+using FFmpeg.AutoGen;
+
 namespace SidereFlow.Media.Audio;
 
 /*
@@ -11,7 +13,7 @@ namespace SidereFlow.Media.Audio;
  * 这样做的好处是：上层只把它当成一个“PCM 拉流器”，而不会被 FFmpeg 的
  * send/receive/read/drain 状态机细节淹没。
  */
-internal sealed class AudioDecoderCore : IDisposable
+internal class AudioDecoderCore : IDisposable
 {
     /*
      * pipeline 持有整个 FFmpeg 解码与重采样管线的原生资源。
@@ -19,19 +21,13 @@ internal sealed class AudioDecoderCore : IDisposable
      */
     private readonly AudioDecoderPipeline pipeline;
 
-    /*
-     * outBuffer 用于缓存“已经解码出来、但本次 ReadInto 尚未全部取走”的 PCM 数据。
-     *
-     * 解码输出是按帧/块产生的，而调用方 ReadInto 的请求长度未必与单次解码产出完全一致，
-     * 所以必须有一个中间暂存区来承接多余数据。
-     */
     private readonly AudioDecoderOutBuffer outBuffer = new();
 
     /*
      * decodeState 保存解码状态机运行过程中的几个关键布尔量。
      * 这些状态不属于 FFmpeg 原生资源本身，而属于本项目对解码流程的驱动状态。
      */
-    private readonly AudioDecoderDecodeState decodeState = new();
+    private readonly DecodeState decodeState = new();
 
     /*
      * pump 封装真正复杂的“驱动 FFmpeg 继续往前走”的逻辑。
@@ -54,7 +50,7 @@ internal sealed class AudioDecoderCore : IDisposable
         string filepath,
         int outputSampleRate,
         int outputChannels,
-        FFmpeg.AutoGen.AVSampleFormat outputSampleFormat)
+        AVSampleFormat outputSampleFormat)
     {
         pipeline = new AudioDecoderPipeline(
             filepath,
@@ -138,16 +134,11 @@ internal sealed class AudioDecoderCore : IDisposable
         return totalWritten;
     }
 
-    /*
-     * 释放顺序上，outBuffer 只是托管状态，先清掉即可；
-     * 真正关键的是 pipeline 中持有的 FFmpeg 原生资源，它们必须被及时释放。
-     */
     public void Dispose()
     {
         if (disposed)
             return;
         disposed = true;
-
         outBuffer.Clear();
         pipeline.Dispose();
         GC.SuppressFinalize(this);

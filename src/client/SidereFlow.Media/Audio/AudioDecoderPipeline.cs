@@ -14,10 +14,6 @@ namespace SidereFlow.Media.Audio;
  */
 internal sealed unsafe class AudioDecoderPipeline : IDisposable
 {
-    /*
-     * disposed 只用于保证 Dispose 幂等，避免重复释放 FFmpeg 资源。
-     */
-    private bool disposed;
 
     /*
      * 构造函数一次性完成整条解码管线搭建：
@@ -181,18 +177,15 @@ internal sealed unsafe class AudioDecoderPipeline : IDisposable
      */
     public AudioDecoderOutputFormat OutputFormat { get; }
 
-    /*
-     * 释放顺序必须和依赖关系相反：
-     * 重采样器 -> 帧 -> 包 -> 解码器 -> 容器。
-     *
-     * 这样可以避免上层对象还在引用下层资源时就把下层提前释放掉。
-     */
+    private bool disposed;
+
     public void Dispose()
     {
         if (disposed)
             return;
         disposed = true;
 
+        // The release order must be the reverse of the dependency order.
         ResampleContext.Dispose();
         Frame.Dispose();
         Packet.Dispose();
