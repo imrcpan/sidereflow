@@ -10,7 +10,7 @@ namespace SidereFlow.Media.Audio;
  * - 需要更多输入时去读 packet
  * - 解码器产出 frame 时做重采样
  * - 到 EOF 时先排空解码器，再排空重采样器
- * - 任何时刻只要拿到一段新的 PCM，就放进 pendingBuffer 交给上层继续消费
+ * - 任何时刻只要拿到一段新的 PCM，就放进 outBuffer 交给上层继续消费
  *
  * 换句话说，AudioDecoderCore 只知道“我要数据”，而 AudioDecoderPump 知道
  * “为了产出下一段数据，需要按 FFmpeg 规则做哪些步骤”。
@@ -23,9 +23,9 @@ internal sealed unsafe class AudioDecoderPump
     private readonly AudioDecoderPipeline pipeline;
 
     /*
-     * pendingBuffer 用于接收本次 pump 推进后新产出的 PCM 数据。
+     * outBuffer 用于接收本次 pump 推进后新产出的 PCM 数据。
      */
-    private readonly AudioDecoderOutBuffer pendingBuffer;
+    private readonly AudioDecoderOutBuffer outBuffer;
 
     /*
      * decodeState 保存当前状态机阶段，例如输入是否已耗尽、是否已 flush。
@@ -34,11 +34,11 @@ internal sealed unsafe class AudioDecoderPump
 
     public AudioDecoderPump(
         AudioDecoderPipeline pipeline,
-        AudioDecoderOutBuffer pendingBuffer,
+        AudioDecoderOutBuffer outBuffer,
         AudioDecoderDecodeState decodeState)
     {
         this.pipeline = pipeline;
-        this.pendingBuffer = pendingBuffer;
+        this.outBuffer = outBuffer;
         this.decodeState = decodeState;
     }
 
@@ -46,7 +46,7 @@ internal sealed unsafe class AudioDecoderPump
      * 推进状态机，目标是“尽可能产出下一段可交付给上层的 PCM 数据”。
      *
      * 返回值语义：
-     * - true  : 成功拿到新的 PCM，已经写入 pendingBuffer
+     * - true  : 成功拿到新的 PCM，已经写入 outBuffer
      * - false : 整个流已经彻底结束，再也不会有新 PCM 产出
      */
     public bool TryDecodeNextChunk()
@@ -63,13 +63,13 @@ internal sealed unsafe class AudioDecoderPump
             /*
              * 路径 1：成功拿到一帧原始音频。
              *
-             * 这时要立刻重采样为目标 PCM，再把结果交给 pendingBuffer。
+             * 这时要立刻重采样为目标 PCM，再把结果交给 outBuffer。
              */
             if (receiveResult >= 0)
             {
                 try
                 {
-                    pendingBuffer.Replace(pipeline.ResampleContext.Convert(pipeline.Frame));
+                    outBuffer.Replace(pipeline.ResampleContext.Convert(pipeline.Frame));
                 }
                 finally
                 {
@@ -84,7 +84,7 @@ internal sealed unsafe class AudioDecoderPump
                  * 只要本次重采样得到了有效输出，就可以立即返回给上层。
                  * 若重采样结果为空，则继续推进状态机尝试下一帧。
                  */
-                if (!pendingBuffer.IsEmpty)
+                if (!outBuffer.IsEmpty)
                     return true;
 
                 continue;
@@ -99,8 +99,8 @@ internal sealed unsafe class AudioDecoderPump
              */
             if (FfmpegError.IsEndOfFile(receiveResult))
             {
-                pendingBuffer.Replace(pipeline.ResampleContext.Drain());
-                if (!pendingBuffer.IsEmpty)
+                outBuffer.Replace(pipeline.ResampleContext.Drain());
+                if (!outBuffer.IsEmpty)
                     return true;
 
                 decodeState.EndOfStream = true;
@@ -154,8 +154,8 @@ internal sealed unsafe class AudioDecoderPump
              *
              * 那最后再 drain 一次重采样器，看看是否还有尾部延迟样本没交付。
              */
-            pendingBuffer.Replace(pipeline.ResampleContext.Drain());
-            if (!pendingBuffer.IsEmpty)
+            outBuffer.Replace(pipeline.ResampleContext.Drain());
+            if (!outBuffer.IsEmpty)
                 return true;
 
             /*
