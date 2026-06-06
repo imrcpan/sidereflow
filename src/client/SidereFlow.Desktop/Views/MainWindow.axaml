@@ -49,21 +49,14 @@
         </Style>
     </Window.Styles>
 
-    <Border Margin="20"
-            Padding="20"
-            Background="#111214"
-            CornerRadius="30"
-            BorderBrush="#1FFFFFFF"
-            BorderThickness="1">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="18">
-            <home:HomeTopBarView Grid.Row="0"/>
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="18">
+        <home:HomeTopBarView Grid.Row="0"/>
 
-            <Grid Grid.Row="1" ColumnDefinitions="360,*" ColumnSpacing="18">
-                <home:HomePlaylistView Grid.Column="0"/>
-                <home:HomeMusicListView Grid.Column="1"/>
-            </Grid>
-
-            <home:HomeBottomBarView Grid.Row="2"/>
+        <Grid Grid.Row="1" ColumnDefinitions="360,*" ColumnSpacing="18">
+            <home:HomePlaylistView Grid.Column="0"/>
+            <home:HomeMusicListView Grid.Column="1"/>
         </Grid>
-    </Border>
+
+        <home:HomeBottomBarView Grid.Row="2"/>
+    </Grid>
 </Window>
