@@ -46,38 +46,42 @@
                 </Grid>
             </Border>
 
-            <ItemsControl Grid.Row="2" ItemsSource="{Binding Playlists}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:PlaylistSummary">
-                        <Border Margin="0,0,0,12"
-                                Padding="14"
-                                Background="#17181B"
-                                CornerRadius="18"
-                                BorderBrush="#14FFFFFF"
-                                BorderThickness="1">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                <Border Width="44"
-                                        Height="44"
-                                        Background="{Binding Accent}"
-                                        CornerRadius="14"/>
-                                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}"
-                                               FontSize="15"
-                                               FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Meta}"
-                                               FontSize="12"
-                                               Foreground="#8E8E93"/>
-                                </StackPanel>
-                                <TextBlock Grid.Column="2"
-                                           Text="›"
-                                           FontSize="20"
-                                           Foreground="#6E6E73"
-                                           VerticalAlignment="Center"/>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ScrollViewer Grid.Row="2"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Playlists}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlaylistSummary">
+                            <Border Margin="0,0,0,12"
+                                    Padding="14"
+                                    Background="#17181B"
+                                    CornerRadius="18"
+                                    BorderBrush="#14FFFFFF"
+                                    BorderThickness="1">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="44"
+                                            Height="44"
+                                            Background="{Binding Accent}"
+                                            CornerRadius="14"/>
+                                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontSize="15"
+                                                   FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Meta}"
+                                                   FontSize="12"
+                                                   Foreground="#8E8E93"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2"
+                                               Text="›"
+                                               FontSize="20"
+                                               Foreground="#6E6E73"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </Grid>
     </Border>
 </UserControl>
