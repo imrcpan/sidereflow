@@ -8,19 +8,11 @@
              x:DataType="vm:MainWindowViewModel">
     <Border Classes="surface"
             Padding="22">
-        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="18">
+        <Grid RowDefinitions="Auto,*" RowSpacing="18">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding CurrentSection}"
-                               FontSize="12"
-                               FontWeight="Medium"
-                               Foreground="#8E8E93"/>
-                    <TextBlock Classes="sectionTitle"
-                               Text="{Binding SelectedPlaylistTitle}"/>
-                    <TextBlock Text="{Binding SelectedPlaylistSubtitle}"
-                               FontSize="13"
-                               Foreground="#8E8E93"/>
-                </StackPanel>
+                <TextBlock Classes="sectionTitle"
+                           Text="Music List"
+                           VerticalAlignment="Center"/>
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
                             Spacing="10"
@@ -30,50 +22,7 @@
                 </StackPanel>
             </Grid>
 
-            <Border Grid.Row="1"
-                    Padding="18"
-                    Background="#18191C"
-                    CornerRadius="20"
-                    BorderBrush="#14FFFFFF"
-                    BorderThickness="1">
-                <Grid ColumnDefinitions="120,*,Auto" ColumnSpacing="18">
-                    <Border Width="120"
-                            Height="120"
-                            Background="#23252B"
-                            CornerRadius="24">
-                        <TextBlock Text="♫"
-                                   FontSize="46"
-                                   Foreground="#F5F5F7"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SelectedPlaylistDescription}"
-                                   FontSize="15"
-                                   Foreground="#B6B6BD"
-                                   TextWrapping="Wrap"/>
-                        <StackPanel Orientation="Horizontal" Spacing="18">
-                            <TextBlock Text="Modern Pop" Foreground="#8E8E93"/>
-                            <TextBlock Text="Alt R&amp;B" Foreground="#8E8E93"/>
-                            <TextBlock Text="Synthwave" Foreground="#8E8E93"/>
-                        </StackPanel>
-                    </StackPanel>
-                    <Border Grid.Column="2"
-                            Width="64"
-                            Height="64"
-                            Background="#F5F5F7"
-                            CornerRadius="22"
-                            VerticalAlignment="Center">
-                        <TextBlock Text="▶"
-                                   FontSize="24"
-                                   Foreground="#111214"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"/>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <Grid Grid.Row="2" RowDefinitions="Auto,*">
+            <Grid Grid.Row="1" RowDefinitions="Auto,*">
                 <Grid ColumnDefinitions="72,*,220,80" Margin="6,0,6,12">
                     <TextBlock Text="#" Foreground="#6E6E73"/>
                     <TextBlock Grid.Column="1" Text="Title" Foreground="#6E6E73"/>

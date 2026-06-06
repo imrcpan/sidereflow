@@ -24,10 +24,6 @@ public partial class MainWindowViewModel : ViewModelBase
     public string HeaderTitle { get; } = "Made for late-night listening.";
     public string HeaderSubtitle { get; } = "A calm, dark desktop home with playlists on the left and tracks on the right.";
     public string SearchPlaceholder { get; } = "Search playlists, albums, artists";
-    public string CurrentSection { get; } = "Selected Playlist";
-    public string SelectedPlaylistTitle { get; } = "Midnight Drive";
-    public string SelectedPlaylistSubtitle { get; } = "28 songs · 1 hr 42 min · Curated for neon roads and soft bass.";
-    public string SelectedPlaylistDescription { get; } = "A static Apple-inspired layout preview for the desktop home page.";
     public string FooterNowPlayingTitle { get; } = "Afterglow Avenue";
     public string FooterNowPlayingArtist { get; } = "The Skylines";
     public string FooterTimeCurrent { get; } = "01:24";
