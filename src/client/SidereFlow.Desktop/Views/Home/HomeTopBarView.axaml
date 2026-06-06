@@ -16,6 +16,8 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Foreground" Value="#D7D7DB"/>
             <Setter Property="FontSize" Value="13"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
         <Style Selector="Button.winChrome:pointerover">
             <Setter Property="Background" Value="#22FFFFFF"/>
@@ -90,16 +92,32 @@
                         VerticalAlignment="Stretch"
                         HorizontalAlignment="Right">
                 <Button Classes="winChrome"
-                        Content="—"
-                        VerticalAlignment="Stretch"/>
+                        VerticalAlignment="Stretch">
+                    <TextBlock Text="—"
+                               FontSize="13"
+                               LineHeight="13"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                </Button>
                 <Button Classes="winChrome"
-                        Content="□"
-                        FontSize="11"
-                        VerticalAlignment="Stretch"/>
+                        VerticalAlignment="Stretch">
+                    <TextBlock Text="□"
+                               FontSize="11"
+                               LineHeight="11"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                </Button>
                 <Button Classes="winChrome winClose"
-                        Content="✕"
-                        FontSize="12"
-                        VerticalAlignment="Stretch"/>
+                        VerticalAlignment="Stretch">
+                    <TextBlock Text="✕"
+                               FontSize="12"
+                               LineHeight="12"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                </Button>
             </StackPanel>
         </Grid>
     </Border>
