@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SidereFlow.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="SidereFlow.Desktop.Views.Home.HomeTopBarView"
+             x:DataType="vm:MainWindowViewModel">
+    <Border Classes="surface"
+            Padding="22,18">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+            <StackPanel Spacing="3">
+                <TextBlock Text="{Binding HeaderEyebrow}"
+                           FontSize="12"
+                           FontWeight="Medium"
+                           Foreground="#8E8E93"
+                           TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="hero"
+                           Text="{Binding HeaderTitle}"/>
+                <TextBlock Text="{Binding HeaderSubtitle}"
+                           FontSize="14"
+                           Foreground="#9A9AA0"
+                           TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <Border Grid.Column="1"
+                    MaxWidth="420"
+                    Margin="20,0,0,0"
+                    Padding="16,12"
+                    Background="#1A1B1E"
+                    CornerRadius="16"
+                    BorderBrush="#16FFFFFF"
+                    BorderThickness="1"
+                    HorizontalAlignment="Stretch">
+                <TextBlock Text="{Binding SearchPlaceholder}"
+                           FontSize="14"
+                           Foreground="#6E6E73"/>
+            </Border>
+
+            <Button Grid.Column="2"
+                    Classes="chrome"
+                    Content="Recently Added"
+                    Margin="8,0,0,0"/>
+
+            <Border Grid.Column="3"
+                    Width="42"
+                    Height="42"
+                    Margin="8,0,0,0"
+                    Background="#7C8CFF"
+                    CornerRadius="21">
+                <TextBlock Text="S"
+                           FontSize="16"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SidereFlow.Desktop.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             x:Class="SidereFlow.Desktop.Views.Home.HomePlaylistView"
+             x:DataType="vm:MainWindowViewModel">
+    <Border Classes="surface"
+            Padding="20">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="sectionTitle" Text="Playlists"/>
+                <TextBlock Text="Hand-picked collections"
+                           FontSize="13"
+                           Foreground="#8E8E93"/>
+            </StackPanel>
+
+            <Border Grid.Row="1"
+                    Padding="16"
+                    Background="#1E222D"
+                    CornerRadius="18">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Featured Mix"
+                                   FontSize="13"
+                                   Foreground="#A0A0A6"/>
+                        <TextBlock Text="Weekend in Kyoto"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock Text="Lo-fi, ambient, instrumental"
+                                   FontSize="13"
+                                   Foreground="#8E8E93"/>
+                    </StackPanel>
+                    <Border Grid.Column="1"
+                            Width="56"
+                            Height="56"
+                            Background="#F5F5F7"
+                            CornerRadius="18">
+                        <TextBlock Text="▶"
+                                   FontSize="22"
+                                   Foreground="#111214"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <ItemsControl Grid.Row="2" ItemsSource="{Binding Playlists}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlaylistSummary">
+                        <Border Margin="0,0,0,12"
+                                Padding="14"
+                                Background="#17181B"
+                                CornerRadius="18"
+                                BorderBrush="#14FFFFFF"
+                                BorderThickness="1">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Border Width="44"
+                                        Height="44"
+                                        Background="{Binding Accent}"
+                                        CornerRadius="14"/>
+                                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Meta}"
+                                               FontSize="12"
+                                               Foreground="#8E8E93"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2"
+                                           Text="›"
+                                           FontSize="20"
+                                           Foreground="#6E6E73"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </Border>
+</UserControl>
