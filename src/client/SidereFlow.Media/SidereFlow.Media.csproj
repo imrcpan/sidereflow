@@ -9,7 +9,6 @@
 
     <ItemGroup>
       <PackageReference Include="FFmpeg.AutoGen" Version="8.1.0" />
-      <PackageReference Include="FFmpeg.GPL" Version="20260528.1.0" />
       <PackageReference Include="SDL2-CS" Version="2.0.0" />
     </ItemGroup>
 

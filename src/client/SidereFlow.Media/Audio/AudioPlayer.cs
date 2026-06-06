@@ -1,13 +1,26 @@
-﻿using SidereFlow.Media.FFmpeg;
+﻿using FFmpeg.AutoGen;
+using SidereFlow.Media.FFmpeg;
 using SidereFlow.Media.Output;
 
 namespace SidereFlow.Media.Audio;
 
 public class AudioPlayer
 {
-    public static string?[] ScanDevices() => AudioDevice.ScanDevices();
+    public static string?[] ScanDevices()
+    {
+        if (!AudioDeviceSubsystem.HasInit)
+            throw new Exception("AudioDeviceSubsystem has not initialized.");
+        return AudioDevice.ScanDevices();
+    }
+
+    public static void SetFFmpegPath(string? path = null)
+    {
+        var appDir = AppDomain.CurrentDomain.BaseDirectory;
+        ffmpeg.RootPath = Path.Combine(appDir, "ffmpeg");
+    }
 
     public static void SubsystemInit() => AudioDeviceSubsystem.Init();
+
     public static void SubsystemQuit() => AudioDeviceSubsystem.Quit();
 
     private readonly AudioDecoder decoder;

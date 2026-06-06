@@ -39,6 +39,15 @@ public static unsafe class FFmpegFileInfo
         }
         catch
         {
+            // TODO
+            // try
+            // {
+            //     ffmpeg.avformat_close_input(&formatCtx);
+            // }
+            // catch (Exception exception)
+            // {
+            //     Console.WriteLine(exception);
+            // }
             ffmpeg.avformat_close_input(&formatCtx);
             throw;
         }

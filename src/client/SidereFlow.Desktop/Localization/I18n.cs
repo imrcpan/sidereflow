@@ -56,4 +56,8 @@ public class I18n
         Prefs_Advance_Debug_ShowSystemTitleBar
         = "preferences.advance.debug.show_system_title_bar";
     
+    public const string
+        Page_Main_Playlist
+        = "page.main.playlist";
+    
 }

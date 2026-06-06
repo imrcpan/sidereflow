@@ -6,6 +6,8 @@ internal static class AudioDeviceSubsystem
 {
     private static bool init = false;
 
+    public static bool HasInit => init;
+    
     public static void Init()
     {
         if (init)

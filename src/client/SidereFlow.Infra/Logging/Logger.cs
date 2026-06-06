@@ -22,6 +22,10 @@ public class Logger : ILogger
         {
             pathBase = "./data";
         }
+
+        if (!Directory.Exists(pathBase))
+            Directory.CreateDirectory(pathBase);
+
         pathLog = Path.Combine(pathBase, "log.txt");
 
         if (EnvConfig.LogConsoleEnable.TryRead(out var enableConsoleConfig)
@@ -76,7 +80,7 @@ public class Logger : ILogger
     {
         if (!enableDebug)
             return;
-        var fmt = $"{UtcTimeNow()} [DEBUG] {message}";
+        var fmt = $"{UtcTimeNow()} [DEBUG] {message.Invoke()}";
         SafeWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
