@@ -58,7 +58,7 @@ internal class AudioDecoderContext : IDisposable
                 outputSampleFormat);
 
             AudioStreamIndex = streamIndex;
-            OutputFormat = new AudioDecoderOutputFormat(
+            OutputFormat = new FFmpegOutputFormat(
                 outputSampleRate,
                 outputChannels,
                 outputSampleFormat,
@@ -82,7 +82,7 @@ internal class AudioDecoderContext : IDisposable
     public FFmpegFrame Frame { get; }
     public TimeSpan LastAvailableFrameTime { get; set; }
     public TimeSpan LastAvailableNoZeroFrameTime { get; set; }
-    public AudioDecoderOutputFormat OutputFormat { get; }
+    public FFmpegOutputFormat OutputFormat { get; }
 
     public FFmpegFormatContext FormatContext { get; }
     public FFmpegCodecContext CodecContext { get; }

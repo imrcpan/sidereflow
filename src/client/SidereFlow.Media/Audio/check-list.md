@@ -1,6 +1,4 @@
 ﻿
 AudioDecoder, AudioDecoderN
-AudioDecoderCore
 AudioDecoderTypes
-DecodeState
 PcmTypes

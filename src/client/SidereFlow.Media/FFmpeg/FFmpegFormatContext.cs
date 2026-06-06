@@ -8,15 +8,21 @@ internal sealed unsafe class FFmpegFormatContext : IDisposable
     private bool disposed;
     public bool Disposed => disposed;
 
+    private static readonly AVRational TimeSpanTimeBase = new()
+    {
+        num = 1,
+        den = (int)TimeSpan.TicksPerSecond,
+    };
+
     public FFmpegFormatContext(string filepath)
     {
         AVFormatContext* createdPointer = null;
-        FFmpegError.ThrowIfError(
-            ffmpeg.avformat_open_input(&createdPointer, filepath, null, null),
-            $"open audio source '{filepath}'");
-
         try
         {
+            FFmpegError.ThrowIfError(
+                ffmpeg.avformat_open_input(&createdPointer, filepath, null, null),
+                $"open audio source '{filepath}'");
+
             FFmpegError.ThrowIfError(
                 ffmpeg.avformat_find_stream_info(createdPointer, null),
                 $"read stream info for '{filepath}'");
@@ -24,7 +30,8 @@ internal sealed unsafe class FFmpegFormatContext : IDisposable
         }
         catch
         {
-            ffmpeg.avformat_close_input(&createdPointer);
+            if (createdPointer != null)
+                ffmpeg.avformat_close_input(&createdPointer);
             throw;
         }
     }
@@ -46,6 +53,21 @@ internal sealed unsafe class FFmpegFormatContext : IDisposable
     public AVStream* GetStream(int streamIndex)
     {
         return pointer->streams[streamIndex];
+    }
+
+    public double CalculateTimebaseSec(int streamIndex)
+    {
+        var stream = pointer->streams[streamIndex];
+        return ffmpeg.av_q2d(stream->time_base);
+    }
+
+    public long ToSteamTimestamp(int streamIndex, TimeSpan time)
+    {
+        var stream = pointer->streams[streamIndex];
+        return ffmpeg.av_rescale_q(
+            time.Ticks,
+            TimeSpanTimeBase,
+            stream->time_base);
     }
 
     public int ReadFrame(FFmpegPacket packet)

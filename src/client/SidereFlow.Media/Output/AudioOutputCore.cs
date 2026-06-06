@@ -5,27 +5,29 @@ namespace SidereFlow.Media.Output;
 
 internal class AudioOutputCore : IDisposable
 {
-    private readonly IPcmProvider pcmProvider;
+    private IPcmProvider? pcmProvider;
     private readonly uint deviceId;
-    private readonly PcmFormat pcmFormat;
+    private readonly PcmFormat outputPcmFormat;
     private readonly int bufferSizeBytes;
     private readonly byte[] pullBuffer;
     private readonly AudioBuffer outputBuffer;
 
     private bool disposed;
 
-    public AudioOutputCore(IPcmProvider provider, AudioOutputOptions options)
+    public void SetPcmProvider(IPcmProvider provider)
+    {
+        pcmProvider = provider;
+    }
+
+    public AudioOutputCore(PcmFormat desiredFormat, AudioOutputOptions options)
     {
         try
         {
-            pcmProvider = provider;
-            pcmFormat = pcmProvider.Format;
-
             var providerSpec = new SDL.SDL_AudioSpec
             {
-                freq = pcmProvider.Format.SampleRate,
-                format = AudioSdlUtils.FromPcmSampleFormat(pcmProvider.Format.SampleFormat),
-                channels = (byte)pcmProvider.Format.Channels,
+                freq = desiredFormat.SampleRate,
+                format = AudioSdlUtils.FromPcmSampleFormat(desiredFormat.SampleFormat),
+                channels = (byte)desiredFormat.Channels,
                 samples = options.DeviceBufferFrames,
                 callback = OnAudioCallback,
                 userdata = IntPtr.Zero,
@@ -40,12 +42,10 @@ internal class AudioOutputCore : IDisposable
                 matchedSpec.freq,
                 matchedSpec.channels,
                 AudioSdlUtils.ToPcmSampleFormat(matchedSpec.format));
-            if (pcmProvider.Format != matchedFormat)
-                throw new ArgumentException(
-                    $"PCM provider format mismatched with device. Provider={pcmProvider.Format}, Device={matchedFormat}.");
+            outputPcmFormat = matchedFormat;
 
-            var fullPrefetchBlockNum = (long)pcmFormat.SampleRate * options.PrefetchMs / 1000;
-            var fullPrefetchBytes = checked((int)(pcmFormat.BlockAlign * fullPrefetchBlockNum));
+            var fullPrefetchBlockNum = (long)outputPcmFormat.SampleRate * options.PrefetchMs / 1000;
+            var fullPrefetchBytes = checked((int)(outputPcmFormat.BlockAlign * fullPrefetchBlockNum));
             bufferSizeBytes = ThrowIfNotAligned(nameof(bufferSizeBytes), fullPrefetchBytes);
 
             outputBuffer = new AudioBuffer(bufferSizeBytes);
@@ -59,8 +59,8 @@ internal class AudioOutputCore : IDisposable
         }
     }
 
-    public PcmFormat PcmFormat => pcmFormat;
-    public bool IsEndOfStream => pcmProvider.IsEndOfStream;
+    public PcmFormat OutputPcmFormat => outputPcmFormat;
+    public bool IsEndOfStream => pcmProvider?.IsEndOfStream ?? false;
     public bool HasBufferedAudio => outputBuffer.HasData;
     public bool Disposed => disposed;
 
@@ -89,6 +89,9 @@ internal class AudioOutputCore : IDisposable
     // Return false only if absolutely no data in both provider and output buffer.
     public bool FillOutputBuffer()
     {
+        if (pcmProvider == null)
+            return true;
+        
         if (outputBuffer.Length >= bufferSizeBytes)
             return true;
 
@@ -96,7 +99,7 @@ internal class AudioOutputCore : IDisposable
             return outputBuffer.HasData;
 
         var bufferRemainSpace = bufferSizeBytes - outputBuffer.Length;
-        var maxCanPullBytes = bufferRemainSpace - bufferRemainSpace % pcmFormat.BlockAlign;
+        var maxCanPullBytes = bufferRemainSpace - bufferRemainSpace % outputPcmFormat.BlockAlign;
         ThrowIfNotAligned(nameof(maxCanPullBytes), maxCanPullBytes);
 
         var bytesPull = pcmProvider.Read(pullBuffer.AsSpan(0, maxCanPullBytes));
@@ -121,7 +124,7 @@ internal class AudioOutputCore : IDisposable
         if (value <= 0)
             throw new ArgumentException(
                 $"Aligned-Required value cannot less than 1. (<{name}={value}> at AudioOutputCore)");
-        if (value % pcmFormat.BlockAlign == 0)
+        if (value % outputPcmFormat.BlockAlign == 0)
             return value;
         throw new ArgumentException($"Value <{name}={value}> at AudioOutputCore is not aligned.");
     }

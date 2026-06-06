@@ -31,7 +31,7 @@ public sealed class AudioDecoderTests
     public void ReadBytes_WithMisalignedSize_Throws()
     {
         using var decoder = new AudioDecoder(context.Mono16kWavePath);
-        Assert.Throws<ArgumentException>(() => decoder.ReadBytes(decoder.OutputFormat.BlockAlign - 1));
+        Assert.Throws<ArgumentException>(() => decoder.ReadBytes(decoder.FFmpegOutputFormat.BlockAlign - 1));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class AudioDecoderTests
         var chunk = decoder.ReadFrames(256);
 
         Assert.True(chunk.Length > 0);
-        Assert.Equal(0, chunk.Length % decoder.OutputFormat.BlockAlign);
+        Assert.Equal(0, chunk.Length % decoder.FFmpegOutputFormat.BlockAlign);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class AudioDecoderTests
         while (!decoder.IsEndOfStream)
             decoder.ReadFrames(512);
 
-        var chunk = decoder.ReadBytes(decoder.OutputFormat.BlockAlign);
+        var chunk = decoder.ReadBytes(decoder.FFmpegOutputFormat.BlockAlign);
 
         Assert.True(chunk.IsEndOfStream);
         Assert.Equal(0, chunk.Length);
@@ -125,8 +125,8 @@ public sealed class AudioDecoderTests
             outputChannels: 1,
             outputSampleFormat: AVSampleFormat.AV_SAMPLE_FMT_S16);
 
-        Assert.Equal(16000, decoder.OutputFormat.SampleRate);
-        Assert.Equal(1, decoder.OutputFormat.Channels);
-        Assert.Equal(AVSampleFormat.AV_SAMPLE_FMT_S16, decoder.OutputFormat.SampleFormat);
+        Assert.Equal(16000, decoder.FFmpegOutputFormat.SampleRate);
+        Assert.Equal(1, decoder.FFmpegOutputFormat.Channels);
+        Assert.Equal(AVSampleFormat.AV_SAMPLE_FMT_S16, decoder.FFmpegOutputFormat.SampleFormat);
     }
 }

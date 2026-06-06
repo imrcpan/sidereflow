@@ -21,6 +21,14 @@ internal class AudioDecoderPump(
             {
                 try
                 {
+                    var streamIndex = context.AudioStreamIndex;
+                    var timebaseSec = context.FormatContext.CalculateTimebaseSec(streamIndex);
+                    var codecFrameTime = context.Frame.GetFrameTime(timebaseSec);
+                    
+                    context.LastAvailableFrameTime = codecFrameTime;
+                    if (codecFrameTime != TimeSpan.Zero)
+                        context.LastAvailableNoZeroFrameTime = codecFrameTime;
+                    
                     var resample = context.ResampleContext.Convert(context.Frame);
                     outBuffer.ReplaceWithNew(resample);
                 }

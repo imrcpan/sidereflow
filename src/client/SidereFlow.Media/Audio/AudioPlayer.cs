@@ -1,4 +1,5 @@
-﻿using SidereFlow.Media.Output;
+﻿using SidereFlow.Media.FFmpeg;
+using SidereFlow.Media.Output;
 
 namespace SidereFlow.Media.Audio;
 
@@ -8,50 +9,105 @@ public class AudioPlayer
 
     public static void SubsystemInit() => AudioDeviceSubsystem.Init();
     public static void SubsystemQuit() => AudioDeviceSubsystem.Quit();
-    
+
+    private readonly AudioDecoder decoder;
+    private readonly AudioOutput output;
+
+    private readonly ReaderWriterLockSlim timeSeekLock = new();
+    private TimeSpan timeSeek = TimeSpan.Zero;
+
+    private readonly Lock playOperationLock = new();
+
     public AudioPlayer(
         string pathAudio,
         string? pathLyrics,
         string device)
     {
-        var output = new AudioOutput(
-            provider:,
+        var audioInfo = FFmpegFileInfo.GetFileInfo(pathAudio);
+        output = new AudioOutput(
+            desiredFormat: audioInfo,
             options: new AudioOutputOptions()
             {
-                DeviceName = device.Name,
+                DeviceName = device,
             });
+        decoder = new AudioDecoder(
+            filepath: pathAudio,
+            outputSampleRate: output.OutputFormat.SampleRate,
+            outputChannels: output.OutputFormat.Channels,
+            outputSampleFormat: FFmpegPcmMapper.ToAVSampleFormat(output.OutputFormat.SampleFormat)
+        );
+        output.SetPcmProvider(decoder);
     }
 
     public void Start()
     {
-        throw new NotImplementedException();
+        lock (playOperationLock)
+        {
+            output.Start();
+        }
     }
 
     public void Pause()
     {
-        throw new NotImplementedException();
+        lock (playOperationLock)
+        {
+            output.Pause();
+        }
     }
 
     public void Stop()
     {
-        throw new NotImplementedException();
+        lock (playOperationLock)
+        {
+            output.Stop();
+        }
     }
 
     public TimeSpan TimeTotal()
     {
-        // unit: ms
-        throw new NotImplementedException();
+        return decoder.GetTotalTime();
     }
 
     public TimeSpan TimeCurrent()
     {
-        // unit: ms
-        throw new NotImplementedException();
+        timeSeekLock.EnterReadLock();
+        var current = timeSeek + output.GetDuration();
+        timeSeekLock.ExitReadLock();
+        return current;
     }
 
-    public void TimeMoveTo(TimeSpan time)
+    public TimeSpan TimeOutputDuration()
     {
-        // unit: ms
-        throw new NotImplementedException();
+        return output.GetDuration();
+    }
+
+    public TimeSpan TimeFileLoadCurrent()
+    {
+        return decoder.GetPacketTime();
+    }
+
+    public TimeSpan TimeDecodeCurrent()
+    {
+        return decoder.GetFrameTime();
+    }
+
+    public void Seek(TimeSpan time)
+    {
+        lock (playOperationLock)
+        {
+            output.PullingPause();
+            // Then output commit count will not increase.
+            output.ClearBuffer();
+
+            decoder.Seek(time);
+
+            // Carefully because it effects current play time.
+            timeSeekLock.EnterWriteLock();
+            timeSeek = time;
+            output.ResetCommitCount();
+            timeSeekLock.ExitWriteLock();
+
+            output.PullingContinue();
+        }
     }
 }

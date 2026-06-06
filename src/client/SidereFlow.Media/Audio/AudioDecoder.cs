@@ -3,83 +3,45 @@ using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
-internal class AudioDecoder : IPcmProvider
+internal class AudioDecoder(
+    string filepath,
+    int outputSampleRate = 48000,
+    int outputChannels = 2,
+    AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16)
+    : IPcmProvider
 {
-    private readonly AudioDecoderCore core;
-    private byte[] readBuffer;
-    private bool disposed;
+    private readonly AudioDecoderCore core = new(
+        filepath,
+        outputSampleRate,
+        outputChannels,
+        outputSampleFormat);
 
-    public AudioDecoder(
-            string filepath,
-            int outputSampleRate = 48000,
-            int outputChannels = 2,
-            AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16,
-            int initBufferFrames = 4096)
-    {
-        core = new AudioDecoderCore(
-            filepath,
-            outputSampleRate,
-            outputChannels,
-            outputSampleFormat);
-
-        if (initBufferFrames <= 0)
-            throw new ArgumentOutOfRangeException(nameof(initBufferFrames));
-
-        readBuffer = new byte[checked(initBufferFrames * OutputFormat.BlockAlign)];
-    }
-
-    public AudioDecoderOutputFormat OutputFormat => core.OutputFormat;
-
-    public PcmFormat Format => new(
-        OutputFormat.SampleRate,
-        OutputFormat.Channels,
-        FFmpegPcmMapper.ToPcmSampleFormat(OutputFormat.SampleFormat));
+    public PcmFormat PcmOutputFormat => new(
+        core.OutputFormat.SampleRate,
+        core.OutputFormat.Channels,
+        FFmpegPcmMapper.ToPcmSampleFormat(core.OutputFormat.SampleFormat));
 
     public bool IsEndOfStream => core.IsEndOfStream;
 
-    public AudioDecoderChunk ReadFrames(int requestedFrames)
-    {
-        return ReadBytes(checked(requestedFrames * OutputFormat.BlockAlign));
-    }
+    public int Read(Span<byte> dest) => core.Read(dest);
 
-    public AudioDecoderChunk ReadBytes(int requestedBytes)
-    {
-        if (requestedBytes <= 0)
-            throw new ArgumentOutOfRangeException(nameof(requestedBytes));
+    public TimeSpan GetTotalTime() => core.GetTotalTime();
 
-        if (IsEndOfStream)
-            return AudioDecoderChunk.EndOfStream;
+    public TimeSpan GetPacketTime() => core.GetPacketTime();
 
-        if (readBuffer.Length < requestedBytes)
-            readBuffer = new byte[requestedBytes];
+    public TimeSpan GetFrameTime() => core.GetFrameTime();
 
-        var bytesRead = core.ReadInto(readBuffer.AsSpan(0, requestedBytes));
+    public TimeSpan GetFrameNoZeroTime() => core.GetFrameNoZeroTime();
 
-        if (bytesRead == 0 && IsEndOfStream)
-            return AudioDecoderChunk.EndOfStream;
+    public void Seek(TimeSpan time) => core.Seek(time);
 
-        return new AudioDecoderChunk(readBuffer, 0, bytesRead, IsEndOfStream);
-    }
-
-    public int Read(Span<byte> dest)
-    {
-        if (disposed)
-            throw new ObjectDisposedException(nameof(AudioDecoder));
-
-        return core.ReadInto(dest);
-    }
-
-    public TimeSpan GetTotalTime()
-    {
-        throw new NotImplementedException();
-    }
+    private bool disposed;
 
     public void Dispose()
     {
         if (disposed)
             return;
         disposed = true;
-        readBuffer = [];
         core.Dispose();
         GC.SuppressFinalize(this);
     }

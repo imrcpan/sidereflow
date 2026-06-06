@@ -25,7 +25,7 @@ internal sealed unsafe class FFmpegFrame : IDisposable
     public int SampleRate => pointer->sample_rate;
     public AVChannelLayout ChannelLayout => pointer->ch_layout;
 
-    public TimeSpan GetFrameTime(AVStream* stream)
+    public TimeSpan GetFrameTime(double timebaseSec)
     {
         var pts = pointer->pts;
     
@@ -38,7 +38,7 @@ internal sealed unsafe class FFmpegFrame : IDisposable
         if (pts == ffmpeg.AV_NOPTS_VALUE)
             return TimeSpan.Zero;
     
-        var seconds = pts * ffmpeg.av_q2d(stream->time_base);
+        var seconds = pts * timebaseSec;
         return TimeSpan.FromSeconds(seconds);
     }
 

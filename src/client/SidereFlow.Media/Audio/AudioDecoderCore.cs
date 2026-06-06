@@ -1,4 +1,5 @@
 using FFmpeg.AutoGen;
+using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
@@ -23,13 +24,15 @@ internal class AudioDecoderCore : IDisposable
         pump = new AudioDecoderPump(context, outBuffer, decodeState);
     }
 
-    public AudioDecoderOutputFormat OutputFormat => context.OutputFormat;
+    public FFmpegOutputFormat OutputFormat => context.OutputFormat;
     public bool IsEndOfStream => decodeState.EndOfStream && outBuffer.IsEmpty;
 
     private bool disposed;
     public bool Disposed => disposed;
 
-    public int ReadInto(Span<byte> dest)
+    // This function must not be called concurrently with seek.
+    // These two functions are not thread-safe with respect to each other.
+    public int Read(Span<byte> dest)
     {
         if (dest.Length == 0)
             return 0;
@@ -50,21 +53,47 @@ internal class AudioDecoderCore : IDisposable
         return copied;
     }
 
-    public TimeSpan GetFormatTimeTotal()
+    public TimeSpan GetTotalTime()
     {
         var streamIndex = context.AudioStreamIndex;
         return context.FormatContext.GetStreamDuration(streamIndex);
     }
 
-    public TimeSpan GetFormatTimeCurrent()
+    public TimeSpan GetPacketTime()
     {
         var streamIndex = context.AudioStreamIndex;
         var pts = context.LastAvailablePacketPts;
         return context.FormatContext.GetCurrentTime(streamIndex, pts);
     }
 
+    public TimeSpan GetFrameTime()
+    {
+        return context.LastAvailableFrameTime;
+    }
+
+    public TimeSpan GetFrameNoZeroTime()
+    {
+        return context.LastAvailableNoZeroFrameTime;
+    }
+
     public void Seek(TimeSpan time)
     {
+        outBuffer.Clear();
+        context.Packet.Unref();
+        context.Frame.Unref();
+
+        var streamIndex = context.AudioStreamIndex;
+        var timestamp = context.FormatContext
+            .ToSteamTimestamp(streamIndex, time);
+
+        context.FormatContext.SeekFrame(
+            streamIndex, timestamp,
+            ffmpeg.AVSEEK_FLAG_BACKWARD | ffmpeg.AVSEEK_FLAG_ANY
+        );
+
+        context.CodecContext.FlushBuffers();
+        context.ResampleContext.Reset();
+        decodeState.Reset();
     }
 
     public void Dispose()

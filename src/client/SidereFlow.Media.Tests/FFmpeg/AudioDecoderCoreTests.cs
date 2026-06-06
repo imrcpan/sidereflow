@@ -40,7 +40,7 @@ public sealed class AudioDecoderCoreTests
         using var reader = new AudioDecoderCore(
             context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
 
-        Assert.Equal(0, reader.ReadInto(Span<byte>.Empty));
+        Assert.Equal(0, reader.Read(Span<byte>.Empty));
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class AudioDecoderCoreTests
             context.Mono16kWavePath, 48000, 2, AVSampleFormat.AV_SAMPLE_FMT_S16, null);
         reader.Dispose();
 
-        Assert.Throws<ObjectDisposedException>(() => reader.ReadInto(new byte[4]));
+        Assert.Throws<ObjectDisposedException>(() => reader.Read(new byte[4]));
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class AudioDecoderCoreTests
 
         var buffer = new byte[reader.OutputFormat.BlockAlign - 1];
 
-        Assert.Throws<ArgumentException>(() => reader.ReadInto(buffer));
+        Assert.Throws<ArgumentException>(() => reader.Read(buffer));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class AudioDecoderCoreTests
 
         while (!reader.IsEndOfStream)
         {
-            var bytesRead = reader.ReadInto(buffer);
+            var bytesRead = reader.Read(buffer);
             iterations++;
 
             if (bytesRead == 0)
@@ -106,7 +106,7 @@ public sealed class AudioDecoderCoreTests
         Assert.True(iterations > 0);
         Assert.True(totalBytes > 0);
         Assert.True(reader.IsEndOfStream);
-        Assert.Equal(0, reader.ReadInto(buffer));
+        Assert.Equal(0, reader.Read(buffer));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class AudioDecoderCoreTests
             ffmpegRootPath: null);
 
         var buffer = new byte[reader.OutputFormat.BlockAlign * 32_768];
-        var bytesRead = reader.ReadInto(buffer);
+        var bytesRead = reader.Read(buffer);
 
         Assert.True(bytesRead > 0);
         Assert.Equal(0, bytesRead % reader.OutputFormat.BlockAlign);
