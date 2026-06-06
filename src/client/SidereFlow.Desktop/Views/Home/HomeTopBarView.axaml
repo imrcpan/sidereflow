@@ -6,12 +6,32 @@
              mc:Ignorable="d"
              x:Class="SidereFlow.Desktop.Views.Home.HomeTopBarView"
              x:DataType="vm:MainWindowViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.winChrome">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#D7D7DB"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="Button.winChrome:pointerover">
+            <Setter Property="Background" Value="#22FFFFFF"/>
+        </Style>
+        <Style Selector="Button.winClose:pointerover">
+            <Setter Property="Background" Value="#E81123"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+    </UserControl.Styles>
+
     <Border Background="#121316"
             BorderBrush="#16FFFFFF"
             BorderThickness="0,0,0,1"
-            Padding="14,6,14,6">
+            Padding="14,6,0,6">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="12" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,0,0">
                 <Border Width="12" Height="12" Background="#FF5F57" CornerRadius="6"/>
                 <Border Width="12" Height="12" Background="#FEBC2E" CornerRadius="6"/>
                 <Border Width="12" Height="12" Background="#28C840" CornerRadius="6"/>
@@ -66,38 +86,20 @@
 
             <StackPanel Grid.Column="5"
                         Orientation="Horizontal"
-                        Spacing="4"
-                        VerticalAlignment="Center">
-                <Border Width="36"
-                        Height="24"
-                        Background="#17181B"
-                        CornerRadius="7">
-                    <TextBlock Text="—"
-                               FontSize="13"
-                               Foreground="#C7C7CC"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Border>
-                <Border Width="36"
-                        Height="24"
-                        Background="#17181B"
-                        CornerRadius="7">
-                    <TextBlock Text="□"
-                               FontSize="11"
-                               Foreground="#C7C7CC"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Border>
-                <Border Width="36"
-                        Height="24"
-                        Background="#2A1719"
-                        CornerRadius="7">
-                    <TextBlock Text="✕"
-                               FontSize="12"
-                               Foreground="#FFB4B4"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Border>
+                        Spacing="0"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Right">
+                <Button Classes="winChrome"
+                        Content="—"
+                        VerticalAlignment="Stretch"/>
+                <Button Classes="winChrome"
+                        Content="□"
+                        FontSize="11"
+                        VerticalAlignment="Stretch"/>
+                <Button Classes="winChrome winClose"
+                        Content="✕"
+                        FontSize="12"
+                        VerticalAlignment="Stretch"/>
             </StackPanel>
         </Grid>
     </Border>
