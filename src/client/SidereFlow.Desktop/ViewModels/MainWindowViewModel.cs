@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace SidereFlow.Desktop.ViewModels;
 
@@ -20,6 +22,9 @@ public sealed class TrackSummary
 
 public partial class MainWindowViewModel : ViewModelBase
 {
+    [ObservableProperty]
+    private bool isPlayerPageVisible;
+
     public string HeaderEyebrow { get; } = "Library";
     public string HeaderTitle { get; } = "Made for late-night listening.";
     public string HeaderSubtitle { get; } = "A calm, dark desktop home with playlists on the left and tracks on the right.";
@@ -30,6 +35,14 @@ public partial class MainWindowViewModel : ViewModelBase
     public string FooterTimeTotal { get; } = "04:32";
     public double FooterProgress { get; } = 31;
     public double FooterVolume { get; } = 68;
+    public string PlayerPageTitle { get; } = "Afterglow Avenue";
+    public string PlayerPageArtist { get; } = "The Skylines";
+    public string PlayerPageAlbum { get; } = "Midnight Drive";
+    public string PlayerPageDescription { get; } = "A focused full-screen player mockup with artwork, transport controls, and queue details.";
+
+    public bool IsHomePageVisible => !IsPlayerPageVisible;
+    public double HomePageOpacity => IsPlayerPageVisible ? 0 : 1;
+    public double PlayerPageOpacity => IsPlayerPageVisible ? 1 : 0;
 
     public IReadOnlyList<PlaylistSummary> Playlists { get; } =
     [
@@ -51,4 +64,23 @@ public partial class MainWindowViewModel : ViewModelBase
         new TrackSummary { Index = "07", Title = "Lowlight Polaroid", Artist = "North Arcade", Duration = "3:27" },
         new TrackSummary { Index = "08", Title = "Last Exit Echo", Artist = "Hotel Meridian", Duration = "4:51" },
     ];
+
+    partial void OnIsPlayerPageVisibleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsHomePageVisible));
+        OnPropertyChanged(nameof(HomePageOpacity));
+        OnPropertyChanged(nameof(PlayerPageOpacity));
+    }
+
+    [RelayCommand]
+    private void ShowPlayerPage()
+    {
+        IsPlayerPageVisible = true;
+    }
+
+    [RelayCommand]
+    private void ShowHomePage()
+    {
+        IsPlayerPageVisible = false;
+    }
 }

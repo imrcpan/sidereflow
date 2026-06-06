@@ -10,15 +10,18 @@
             Padding="18,16">
         <Grid ColumnDefinitions="300,*,260" ColumnSpacing="20">
             <Grid ColumnDefinitions="72,*" ColumnSpacing="14">
-                <Border Width="72"
+                <Button Width="72"
                         Height="72"
+                        Padding="0"
                         Background="#23252B"
-                        CornerRadius="22">
+                        BorderThickness="0"
+                        CornerRadius="22"
+                        Command="{Binding ShowPlayerPageCommand}">
                     <TextBlock Text="♪"
                                FontSize="30"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"/>
-                </Border>
+                </Button>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="{Binding FooterNowPlayingTitle}"
                                FontSize="16"
