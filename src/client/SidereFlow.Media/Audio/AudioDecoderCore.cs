@@ -1,4 +1,5 @@
 using FFmpeg.AutoGen;
+using SidereFlow.Infra.Logging;
 using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
@@ -12,10 +13,13 @@ internal class AudioDecoderCore : IDisposable
 
     public AudioDecoderCore(
         string filepath,
+        Logger logger,
         int outputSampleRate,
         int outputChannels,
         AVSampleFormat outputSampleFormat)
     {
+        if (FFmpegError.Logger == null)
+            FFmpegError.Logger = logger;
         context = new AudioDecoderContext(
             filepath,
             outputSampleRate,

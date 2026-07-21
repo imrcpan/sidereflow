@@ -1,10 +1,13 @@
 ﻿using System.Runtime.InteropServices;
 using FFmpeg.AutoGen;
+using SidereFlow.Infra.Logging;
 
 namespace SidereFlow.Media.FFmpeg;
 
 internal static unsafe class FFmpegError
 {
+    public static Logger? Logger { get; set; }
+    
     public static void ThrowIfError(int errorCode, string? action = null)
     {
         if (errorCode >= 0)
@@ -12,7 +15,7 @@ internal static unsafe class FFmpegError
         var message = GetErrorMessage(errorCode);
         if (!string.IsNullOrWhiteSpace(action))
             message = $"FFmpeg failed to {action}: {message}";
-
+        Logger?.Error($"FFmpeg ErrorCode {errorCode}: {message}");
         throw new FFmpegException(errorCode, message);
     }
 

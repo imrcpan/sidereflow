@@ -1,8 +1,9 @@
+using SidereFlow.Infra.Logging;
 using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
-internal enum AudioOutputState
+public enum AudioOutputState
 {
     Created,
     Playing,
@@ -22,7 +23,10 @@ internal class AudioOutput : IDisposable
 {
     private readonly AudioOutputCore core;
 
+    private readonly Logger logger;
+
     private AudioOutputState state = AudioOutputState.Created;
+    public AudioOutputState State => state;
 
     public PcmFormat OutputFormat => core.OutputPcmFormat;
     public bool IsEndOfStream => core.IsEndOfStream;
@@ -31,13 +35,15 @@ internal class AudioOutput : IDisposable
     private Task? taskPullAudio = null;
     private readonly CancellationTokenSource cts = new();
 
-    public AudioOutput(PcmFormat desiredFormat, AudioOutputOptions options)
+    public AudioOutput(
+        PcmFormat desiredFormat,
+        AudioOutputOptions options,
+        Logger logger)
     {
+        this.logger = logger;
         core = new AudioOutputCore(desiredFormat, options);
         bytesPerMs = OutputFormat.BytesPerMs;
     }
-
-    public AudioOutputState State => state;
 
     public void SetPcmProvider(IPcmProvider provider) => core.SetPcmProvider(provider);
 
@@ -47,7 +53,7 @@ internal class AudioOutput : IDisposable
         ThrowIfStopped();
 
         if (taskPullAudio == null)
-            taskPullAudio = TaskPullAudio();
+            taskPullAudio = Task.Run(TaskPullAudio);
 
         if (state == AudioOutputState.Playing)
             return;
@@ -77,49 +83,53 @@ internal class AudioOutput : IDisposable
         core.PauseDeviceAndClearBuffer();
     }
 
-    private bool pullingPause = false;
-    private readonly AutoResetEvent pullingPausedEvent = new(false);
-    private CancellationTokenSource pullingPauseCts = new();
+    private volatile bool pullingRequirePause = false;
+    private volatile bool pullingAlreadyPaused = false;
 
     private async Task TaskPullAudio()
     {
-        var token = cts.Token;
-        var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
-            token, pullingPauseCts.Token);
-        while (true)
+        try
         {
-            if (token.IsCancellationRequested)
-                break;
-            if (!pullingPause)
+            var lifetimeToken = cts.Token;
+            while (true)
             {
-                pullingPausedEvent.Reset();
-                if (!core.FillOutputBuffer())
+                if (lifetimeToken.IsCancellationRequested)
                     break;
+                if (pullingRequirePause)
+                {
+                    pullingAlreadyPaused = true;
+                }
+                else
+                {
+                    pullingAlreadyPaused = false;
+                    if (!core.FillOutputBuffer())
+                        break;
+                }
+                await Task.Delay(20, lifetimeToken);
             }
-            if (pullingPause)
-                pullingPausedEvent.Set();
-            if (linkedCts.IsCancellationRequested)
-            {
-                pullingPauseCts = new CancellationTokenSource();
-                linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
-                    token, pullingPauseCts.Token);
-                continue;
-            }
-            await Task.Delay(20, linkedCts.Token);
         }
-        OnAudioEnd();
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            OnAudioEnd();
+        }
     }
 
     public void PullingPause()
     {
-        pullingPause = true;
-        pullingPauseCts.Cancel();
-        pullingPausedEvent.WaitOne();
+        pullingRequirePause = true;
+    }
+
+    public bool PullingAlreadyPaused()
+    {
+        return pullingAlreadyPaused;
     }
 
     public void PullingContinue()
     {
-        pullingPause = false;
+        pullingRequirePause = false;
     }
 
     private void OnAudioEnd()

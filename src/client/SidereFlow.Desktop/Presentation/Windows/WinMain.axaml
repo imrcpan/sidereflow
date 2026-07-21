@@ -1,0 +1,101 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        xmlns:win="using:SidereFlow.Desktop.Presentation.Windows"
+        x:Class="SidereFlow.Desktop.Presentation.Windows.WinMain"
+        x:DataType="win:WinMainViewModel"
+        xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+        Width="980"
+        Height="640"
+        MinWidth="600"
+        MinHeight="300"
+        Background="#0B0B0D"
+        Foreground="#F5F5F7"
+        Icon="/Assets/avalonia-logo.ico"
+        TransparencyLevelHint="Mica,Blur"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="0"
+        WindowDecorations="Full">
+
+    <Design.DataContext>
+        <win:WinMainViewModel />
+    </Design.DataContext>
+
+    <!-- <Window.Styles> -->
+    <!--     <Style Selector="TextBlock.hero"> -->
+    <!--         <Setter Property="FontSize" Value="32" /> -->
+    <!--         <Setter Property="FontWeight" Value="SemiBold" /> -->
+    <!--         <Setter Property="Foreground" Value="#F5F5F7" /> -->
+    <!--     </Style> -->
+    <!--     <Style Selector="TextBlock.sectionTitle"> -->
+    <!--         <Setter Property="FontSize" Value="20" /> -->
+    <!--         <Setter Property="FontWeight" Value="SemiBold" /> -->
+    <!--         <Setter Property="Foreground" Value="#F5F5F7" /> -->
+    <!--     </Style> -->
+    <!--     <Style Selector="Border.surface"> -->
+    <!--         <Setter Property="Background" Value="#161618" /> -->
+    <!--         <Setter Property="CornerRadius" Value="22" /> -->
+    <!--         <Setter Property="BorderBrush" Value="#26FFFFFF" /> -->
+    <!--         <Setter Property="BorderThickness" Value="1" /> -->
+    <!--     </Style> -->
+    <!--     <Style Selector="Button.chrome"> -->
+    <!--         <Setter Property="Background" Value="#1D1D20" /> -->
+    <!--         <Setter Property="Foreground" Value="#F5F5F7" /> -->
+    <!--         <Setter Property="CornerRadius" Value="14" /> -->
+    <!--         <Setter Property="Padding" Value="14,10" /> -->
+    <!--         <Setter Property="BorderBrush" Value="#1FFFFFFF" /> -->
+    <!--         <Setter Property="BorderThickness" Value="1" /> -->
+    <!--     </Style> -->
+    <!-- </Window.Styles> -->
+
+    <Grid RowDefinitions="36,*"
+          x:Name="Root"
+          Focusable="True">
+
+        <Grid Grid.Row="0"
+              Background="#1c1c1c"
+              HorizontalAlignment="Stretch"
+              PointerPressed="OnTitleBarPointerPressed">
+            <Border BorderBrush="#000000"
+                    BorderThickness="3,3,3,0">
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+
+                    <Button Width="36"
+                            Height="36"
+                            Background="Transparent"
+                            Command="{Binding OnWinMinimize}">
+                        <Svg Path="/Assets/Icons/win_min.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                    <Button Width="36"
+                            Height="36"
+                            Background="Transparent"
+                            Command="{Binding OnWinMaximize}">
+                        <Svg Path="/Assets/Icons/win_max.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                    <Button Width="36"
+                            Height="36"
+                            Background="Transparent"
+                            Command="{Binding OnWinClose}">
+                        <Svg Path="/Assets/Icons/win_close.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <page:PlayerView
+            Grid.Row="1"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch" />
+
+    </Grid>
+
+</Window>

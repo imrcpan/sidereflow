@@ -22,4 +22,8 @@
       <Folder Include="Video\" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\SidereFlow.Infra\SidereFlow.Infra.csproj" />
+    </ItemGroup>
+
 </Project>

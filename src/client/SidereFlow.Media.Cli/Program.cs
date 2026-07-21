@@ -26,7 +26,7 @@ const string testAudioPath = "D:/Music/Music Dev Test/《Scarborough Fair》斯�
 Console.WriteLine($"use audio device 0: {devices[0]}");
 Console.WriteLine($"use test audio: {testAudioPath}");
 
-var player = new AudioPlayer(testAudioPath, null, useDevice);
+var player = new AudioPlayer(testAudioPath, [], useDevice);
 
 player.Start();
 

@@ -1,10 +1,12 @@
 using FFmpeg.AutoGen;
+using SidereFlow.Infra.Logging;
 using SidereFlow.Media.FFmpeg;
 
 namespace SidereFlow.Media.Audio;
 
 internal class AudioDecoder(
     string filepath,
+    Logger logger,
     int outputSampleRate = 48000,
     int outputChannels = 2,
     AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16)
@@ -12,6 +14,7 @@ internal class AudioDecoder(
 {
     private readonly AudioDecoderCore core = new(
         filepath,
+        logger,
         outputSampleRate,
         outputChannels,
         outputSampleFormat);

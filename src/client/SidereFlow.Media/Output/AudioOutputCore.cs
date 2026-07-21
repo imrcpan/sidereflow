@@ -12,6 +12,8 @@ internal class AudioOutputCore : IDisposable
     private readonly byte[] pullBuffer;
     private readonly AudioBuffer outputBuffer;
 
+    private SDL.SDL_AudioCallback? onAudioCallback;
+
     private bool disposed;
 
     public void SetPcmProvider(IPcmProvider provider)
@@ -23,13 +25,14 @@ internal class AudioOutputCore : IDisposable
     {
         try
         {
+            onAudioCallback = OnAudioCallback;
             var providerSpec = new SDL.SDL_AudioSpec
             {
                 freq = desiredFormat.SampleRate,
                 format = AudioSdlUtils.FromPcmSampleFormat(desiredFormat.SampleFormat),
                 channels = (byte)desiredFormat.Channels,
                 samples = options.DeviceBufferFrames,
-                callback = OnAudioCallback,
+                callback = onAudioCallback,
                 userdata = IntPtr.Zero,
             };
             deviceId = SDL.SDL_OpenAudioDevice(options.DeviceName, 0,
@@ -91,7 +94,7 @@ internal class AudioOutputCore : IDisposable
     {
         if (pcmProvider == null)
             return true;
-        
+
         if (outputBuffer.Length >= bufferSizeBytes)
             return true;
 

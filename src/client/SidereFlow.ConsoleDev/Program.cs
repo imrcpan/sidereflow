@@ -10,7 +10,8 @@ logger.Info($"Using playlist <{pathPlaylistDev}>.");
 
 var playlistScanner = new PlaylistFsScanner(logger);
 
-playlistScanner.Scan(pathPlaylistDev, 30, out var playlistItems, out var playlistTree);
+playlistScanner.Scan(pathPlaylistDev, 30,
+    out var playlistItems, out var playlistTree);
 
 var json = JsonSerializer.Serialize(
     playlistItems, SourceTypesContext.Default.SourceItemArray);

@@ -1,0 +1,135 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.PlayerControlBarView"
+             x:DataType="page:PlayerControlBarViewModel">
+
+    <Design.DataContext>
+        <page:PlayerControlBarViewModel />
+    </Design.DataContext>
+
+    <Border Background="#1c1c1c"
+            Height="{Binding TotalHeight}">
+
+        <StackPanel Orientation="Vertical"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Bottom">
+
+            <Grid ColumnDefinitions="Auto,*,Auto"
+                  Height="{Binding ProgressFullHeight}"
+                  Margin="{Binding ProgressMargin}"
+                  VerticalAlignment="Center">
+
+                <TextBlock Grid.Column="0"
+                           Text="{Binding DisplayCurrentTime}"
+                           FontSize="12"
+                           Margin="16,0,12,0"
+                           VerticalAlignment="Center" />
+
+                <Border Grid.Column="1"
+                        Background="Transparent"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        Cursor="Hand"
+                        PointerMoved="OnProgressPointerMoved"
+                        PointerPressed="OnProgressPointerPressed"
+                        PointerEntered="OnProgressPointerEntered"
+                        PointerExited="OnProgressPointerExited"
+                        PointerReleased="OnProgressPointerReleased">
+                    <ProgressBar Height="{Binding ProgressLineHeight}"
+                                 HorizontalAlignment="Stretch"
+                                 VerticalAlignment="Center"
+                                 IsHitTestVisible="False"
+                                 Foreground="#ebebeb"
+                                 Minimum="0"
+                                 Maximum="1"
+                                 Value="{Binding DisplayProgress}" />
+                </Border>
+
+                <TextBlock Grid.Column="2"
+                           Text="{Binding DisplayTotalTime}"
+                           FontSize="12"
+                           Margin="12,0,16,0"
+                           VerticalAlignment="Center" />
+
+            </Grid>
+
+            <Grid HorizontalAlignment="Stretch"
+                  VerticalAlignment="Center"
+                  Margin="{Binding BtnMargin}">
+
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+
+                    <Button Width="{Binding BtnSize}"
+                            Height="{Binding BtnSize}"
+                            Background="Transparent">
+                        <Svg Path="/Assets/Icons/player_next.svg"
+                             Css="path { fill: #ebebeb; }">
+                            <Svg.RenderTransform>
+                                <ScaleTransform ScaleX="-1" />
+                            </Svg.RenderTransform>
+                        </Svg>
+                    </Button>
+
+                    <Button Width="{Binding BtnSize}"
+                            Height="{Binding BtnSize}"
+                            Background="Transparent"
+                            IsVisible="{Binding !StateStore.IsPlaying}"
+                            Command="{Binding TogglePlay}">
+                        <Svg Path="/Assets/Icons/player_play.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                    <Button Width="{Binding BtnSize}"
+                            Height="{Binding BtnSize}"
+                            Background="Transparent"
+                            IsVisible="{Binding StateStore.IsPlaying}"
+                            Command="{Binding TogglePlay}">
+                        <Svg Path="/Assets/Icons/player_pause.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                    <Button Width="{Binding BtnSize}"
+                            Height="{Binding BtnSize}"
+                            Background="Transparent">
+                        <Svg Path="/Assets/Icons/player_next.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="0,0,6,0">
+
+                    <Button Width="{Binding BtnSize}"
+                            Height="{Binding BtnSize}"
+                            Background="Transparent"
+                            Command="{Binding ToggleShowLyrics}">
+                        <Svg Path="/Assets/Icons/player_show_lyrics.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                    <Button Width="{Binding BtnSize}"
+                            Height="{Binding BtnSize}"
+                            Background="Transparent"
+                            Command="{Binding ToggleShowPlaylist}">
+                        <Svg Path="/Assets/Icons/player_show_playlist.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+
+                </StackPanel>
+
+            </Grid>
+
+        </StackPanel>
+
+    </Border>
+
+</UserControl>

@@ -26,7 +26,7 @@ public class Logger : ILogger
         if (!Directory.Exists(pathBase))
             Directory.CreateDirectory(pathBase);
 
-        pathLog = Path.Combine(pathBase, "log.txt");
+        pathLog = Path.Combine(pathBase, "app.log");
 
         if (EnvConfig.LogConsoleEnable.TryRead(out var enableConsoleConfig)
             && Parser.TryParseBool(enableConsoleConfig, out var enableParsed))
@@ -48,7 +48,7 @@ public class Logger : ILogger
             }
             else if (levelConfigLower == "info")
             {
-                enableDebug = true;
+                enableDebug = false;
                 enableInfo = true;
             }
             else if (levelConfigLower
@@ -69,22 +69,39 @@ public class Logger : ILogger
             enableDebug = false;
             enableInfo = true;
         }
+
+        LogFileInit();
+    }
+
+    private void LogFileInit()
+    {
+        var pathLast = pathLog + ".last";
+        if (File.Exists(pathLast))
+            File.Delete(pathLast);
+        if (File.Exists(pathLog))
+            File.Move(pathLog, pathLast);
+        Info("Logger initialized.");
+    }
+
+    public string ReadLog()
+    {
+        return File.ReadAllText(pathLog);
     }
 
     private static string UtcTimeNow()
     {
-        return DateTime.UtcNow.ToString("O");
+        return DateTime.UtcNow.ToString("MMddHHmmss");
     }
 
     public void Debug(Func<string> message)
     {
         if (!enableDebug)
             return;
-        var fmt = $"{UtcTimeNow()} [DEBUG] {message.Invoke()}";
-        SafeWriter.FileWriteLine(pathLog, fmt);
+        var fmt = $"DBG {UtcTimeNow()} {message.Invoke()}";
+        LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
-            SafeWriter.ConsoleWriteLine(fmt);
+            LogWriter.ConsoleWriteLine(fmt);
         }
     }
 
@@ -92,11 +109,11 @@ public class Logger : ILogger
     {
         if (!enableDebug)
             return;
-        var fmt = $"{UtcTimeNow()} [DEBUG] {message}";
-        SafeWriter.FileWriteLine(pathLog, fmt);
+        var fmt = $"DBG {UtcTimeNow()} {message}";
+        LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
-            SafeWriter.ConsoleWriteLine(fmt);
+            LogWriter.ConsoleWriteLine(fmt);
         }
     }
 
@@ -104,45 +121,45 @@ public class Logger : ILogger
     {
         if (!enableInfo)
             return;
-        var fmt = $"{UtcTimeNow()} [INFO ] {message}";
-        SafeWriter.FileWriteLine(pathLog, fmt);
+        var fmt = $"INF {UtcTimeNow()} {message}";
+        LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
             const ConsoleColor color = ConsoleColor.Green;
-            SafeWriter.ConsoleColorfulWriteLine(fmt, color);
+            LogWriter.ConsoleColorfulWriteLine(fmt, color);
         }
     }
 
     public void Warn(string message)
     {
-        var fmt = $"{UtcTimeNow()} [WARN ] {message}";
-        SafeWriter.FileWriteLine(pathLog, fmt);
+        var fmt = $"WRN {UtcTimeNow()} {message}";
+        LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
             const ConsoleColor color = ConsoleColor.Yellow;
-            SafeWriter.ConsoleColorfulWriteLine(fmt, color);
+            LogWriter.ConsoleColorfulWriteLine(fmt, color);
         }
     }
 
     public void Error(string message)
     {
-        var fmt = $"{UtcTimeNow()} [ERROR] {message}";
-        SafeWriter.FileWriteLine(pathLog, fmt);
+        var fmt = $"ERR {UtcTimeNow()} {message}";
+        LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
             const ConsoleColor color = ConsoleColor.Red;
-            SafeWriter.ConsoleColorfulWriteLine(fmt, color);
+            LogWriter.ConsoleColorfulWriteLine(fmt, color);
         }
     }
 
     public void Fatal(string message)
     {
-        var fmt = $"{UtcTimeNow()} [FATAL] {message}";
-        SafeWriter.FileWriteLine(pathLog, fmt);
+        var fmt = $"FTL {UtcTimeNow()} {message}";
+        LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
             const ConsoleColor color = ConsoleColor.Red;
-            SafeWriter.ConsoleColorfulWriteLine(fmt, color);
+            LogWriter.ConsoleColorfulWriteLine(fmt, color);
         }
     }
 }

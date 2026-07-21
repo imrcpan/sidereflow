@@ -2,7 +2,7 @@
 
 namespace SidereFlow.Core.Playlist;
 
-public class PlaylistFsScanner(Logger logger)
+internal class PlaylistFsScanner(Logger logger)
 {
     public void Scan(string path, int maxThread, out SourceItem[] items, out SourceTree tree)
     {

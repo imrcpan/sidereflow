@@ -1,0 +1,96 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             xmlns:type="using:SidereFlow.Desktop.Presentation.Types"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.PlaylistView"
+             x:DataType="page:PlaylistViewModel">
+    <Design.DataContext>
+        <page:PlaylistViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="36,*,Auto"
+          Background="#1d1d1d">
+
+        <Grid Grid.Row="0">
+            <TextBlock
+                Text="Playlist"
+                FontSize="16"
+                Padding="8"
+                FontWeight="Bold" />
+        </Grid>
+
+        <Grid Grid.Row="1"
+              Background="#2b2b2b">
+            <ListBox
+                Padding="0,8,0,8"
+                Background="Transparent"
+                ScrollViewer.AllowAutoHide="False"
+                DoubleTapped="OnItemDoubleTapped"
+                ItemContainerTheme="{StaticResource SimpleListBoxItemTheme}"
+                ItemsSource="{Binding PlaylistStore.ChosenPlaylistItems.MediaItems}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="type:SourceItemDisplay">
+                        <Grid>
+                            <Border
+                                IsVisible="{Binding Active}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Background="#202020">
+                            </Border>
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Margin="12,4,12,4">
+                                <Border
+                                    IsVisible="{Binding IsVideo}"
+                                    Padding="6,2"
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    Background="#2F5EA8"
+                                    CornerRadius="4">
+                                    <TextBlock
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="White"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Text="MV" />
+                                </Border>
+                                <TextBlock
+                                    FontSize="13"
+                                    Foreground="#DCEBEBEB"
+                                    Text="{Binding SourceItem.Filename}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <Border Padding="8">
+                <Grid>
+                    <TextBox
+                        Height="24"
+                        Padding="36,0,8,0"
+                        Background="#2a2a2a"
+                        BorderThickness="0"
+                        Foreground="#ebebeb"
+                        VerticalContentAlignment="Center"
+                        PlaceholderText="Search..." />
+                    <Svg Width="18"
+                         Height="18"
+                         Margin="10,0,0,0"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Center"
+                         Path="/Assets/Icons/playlist_search.svg"
+                         Css="path { fill: #ebebeb; }" />
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+
+</UserControl>

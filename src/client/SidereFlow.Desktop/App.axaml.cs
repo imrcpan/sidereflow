@@ -1,11 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Data.Core;
-using Avalonia.Data.Core.Plugins;
-using System.Linq;
 using Avalonia.Markup.Xaml;
-using SidereFlow.Desktop.ViewModels;
-using SidereFlow.Desktop.Views;
+using SidereFlow.Desktop.Presentation.Windows;
 
 namespace SidereFlow.Desktop;
 
@@ -20,12 +16,8 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = new MainWindowViewModel(),
-            };
+            Win.Main.Open();
         }
-
         base.OnFrameworkInitializationCompleted();
     }
 }

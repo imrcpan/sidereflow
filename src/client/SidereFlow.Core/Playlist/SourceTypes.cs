@@ -31,6 +31,19 @@ public enum SourceType
     Other
 }
 
+public static class SourceTypeExtensions
+{
+    public static bool IsMedia(this SourceType type)
+    {
+        return type == SourceType.Audio || type == SourceType.Video;
+    }
+
+    public static bool IsVideo(this SourceType type)
+    {
+        return type == SourceType.Video;
+    }
+}
+
 public class SourceItem(
     SourceType type,
     string relativePath,
@@ -56,6 +69,8 @@ public class SourceTree(string fullPath, List<SourceSubTree> dirs, List<SourceIt
     public string FullPath { get; } = fullPath;
     public List<SourceSubTree> Dirs { get; } = dirs;
     public List<SourceItem> Files { get; } = files;
+
+    public static SourceTree Empty => new(string.Empty, [], []);
 }
 
 public class SourceSubTree(string relativePath, string dirname)
@@ -64,4 +79,10 @@ public class SourceSubTree(string relativePath, string dirname)
     public string Dirname { get; } = dirname;
     public List<SourceSubTree> Dirs { get; } = [];
     public List<SourceItem> Files { get; } = [];
+}
+
+public class SourceMeta(SourceItem[] items, SourceTree tree)
+{
+    public SourceItem[] Items { get; set; } = items;
+    public SourceTree Tree { get; set; } = tree;
 }

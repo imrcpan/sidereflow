@@ -1,10 +1,26 @@
 ﻿using FFmpeg.AutoGen;
+using SidereFlow.Infra.Logging;
 using SidereFlow.Media.FFmpeg;
 using SidereFlow.Media.Output;
 
 namespace SidereFlow.Media.Audio;
 
-public class AudioPlayer
+public readonly record struct PlayerTimeProgress(
+    TimeSpan Total,
+    TimeSpan Current,
+    TimeSpan OutputDuration,
+    TimeSpan FileLoad,
+    TimeSpan Decode)
+{
+}
+
+public readonly record struct LyricProgress(
+    LyricLine[] Lines,
+    int CurrentIndex)
+{
+}
+
+public class AudioPlayer : IDisposable
 {
     public static string?[] ScanDevices()
     {
@@ -31,25 +47,77 @@ public class AudioPlayer
 
     private readonly Lock playOperationLock = new();
 
+    private readonly AudioLyrics? lyrics;
+
+    public LyricProgress? GetLyricProgress(TimeSpan? time)
+    {
+        if (lyrics == null)
+            return null;
+        lyrics.Seek(time ?? GetTimeCurrent());
+        return new LyricProgress(
+            Lines: lyrics?.Lyrics ?? [],
+            CurrentIndex: lyrics?.CurrentIndex ?? -1);
+    }
+
+    public AudioOutputState State => output.State;
+
+    private readonly Logger logger;
+
     public AudioPlayer(
         string pathAudio,
-        string? pathLyrics,
-        string device)
+        string[] pathLyrics,
+        string device,
+        Logger logger)
     {
+        this.logger = logger;
         var audioInfo = FFmpegFileInfo.GetFileInfo(pathAudio);
         output = new AudioOutput(
+            logger: logger,
             desiredFormat: audioInfo,
             options: new AudioOutputOptions()
             {
                 DeviceName = device,
             });
+        logger.Info($"Output Format: {output.OutputFormat.ToString()}.");
         decoder = new AudioDecoder(
             filepath: pathAudio,
+            logger: logger,
             outputSampleRate: output.OutputFormat.SampleRate,
             outputChannels: output.OutputFormat.Channels,
             outputSampleFormat: FFmpegPcmMapper.ToAVSampleFormat(output.OutputFormat.SampleFormat)
         );
         output.SetPcmProvider(decoder);
+        foreach (var pathLyric in pathLyrics)
+        {
+            var instance = AudioLyrics.TryParse(pathLyric, logger);
+            if (instance == null)
+                continue;
+            lyrics = instance;
+            logger.Info($"Find lyric file <{pathLyric}>.");
+            break;
+        }
+        if (lyrics == null)
+            logger.Info("No lyrics found.");
+    }
+
+    public static string[]? FindPossibleLyrics(string audioAbsPath, Logger logger)
+    {
+        var filename = Path.GetFileName(audioAbsPath);
+        var filenameWithoutExtension = Path.GetFileNameWithoutExtension(audioAbsPath);
+        var dir = Path.GetDirectoryName(audioAbsPath);
+        if (dir == null)
+        {
+            logger.Error($"FindPossibleLyrics Failed: Audio abs path <{audioAbsPath}> is invalid.");
+            return null;
+        }
+        var lyrics = new List<string>();
+        var path1 = Path.Combine(dir, filenameWithoutExtension) + ".lrc";
+        if (File.Exists(path1))
+            lyrics.Add(path1);
+        var path2 = Path.Combine(dir, filename) + ".lrc";
+        if (File.Exists(path2))
+            lyrics.Add(path2);
+        return lyrics.ToArray();
     }
 
     public void Start()
@@ -76,12 +144,12 @@ public class AudioPlayer
         }
     }
 
-    public TimeSpan TimeTotal()
+    public TimeSpan GetTimeTotal()
     {
         return decoder.GetTotalTime();
     }
 
-    public TimeSpan TimeCurrent()
+    private TimeSpan GetTimeCurrent()
     {
         timeSeekLock.EnterReadLock();
         var current = timeSeek + output.GetDuration();
@@ -89,19 +157,14 @@ public class AudioPlayer
         return current;
     }
 
-    public TimeSpan TimeOutputDuration()
+    public PlayerTimeProgress GetTimeProgress()
     {
-        return output.GetDuration();
-    }
-
-    public TimeSpan TimeFileLoadCurrent()
-    {
-        return decoder.GetPacketTime();
-    }
-
-    public TimeSpan TimeDecodeCurrent()
-    {
-        return decoder.GetFrameTime();
+        return new PlayerTimeProgress(
+            Total: GetTimeTotal(),
+            Current: GetTimeCurrent(),
+            OutputDuration: output.GetDuration(),
+            FileLoad: decoder.GetPacketTime(),
+            Decode: decoder.GetFrameTime());
     }
 
     public void Seek(TimeSpan time)
@@ -122,5 +185,13 @@ public class AudioPlayer
 
             output.PullingContinue();
         }
+    }
+
+    public void Dispose()
+    {
+        Stop();
+        decoder.Dispose();
+        output.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

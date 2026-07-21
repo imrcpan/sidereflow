@@ -9,27 +9,25 @@ namespace SidereFlow.Desktop.Localization;
 public class I18nService
 {
     private readonly Logger logger;
-    private readonly ErrorStore errorStore;
     private readonly string lang;
 
-    private readonly Dictionary<string, string> en;
-    private readonly Dictionary<string, string> local;
+    private readonly Dictionary<string, string> langEn;
+    private readonly Dictionary<string, string> langLocal;
 
-    public I18nService(string dir, string lang, Logger logger, ErrorStore errorStore)
+    public I18nService(string dir, string lang, Logger logger)
     {
         this.logger = logger;
-        this.errorStore = errorStore;
         this.lang = lang;
-        LoadFromFile(Path.Combine(dir, "en.json"), out en);
-        LoadFromFile(Path.Combine(dir, $"{lang}.json"), out local);
+        LoadFromFile(Path.Combine(dir, "en.json"), out langEn);
+        LoadFromFile(Path.Combine(dir, $"{lang}.json"), out langLocal);
     }
 
     public string? GetValue(string key)
     {
-        if (local.TryGetValue(key, out var valueLocal))
+        if (langLocal.TryGetValue(key, out var valueLocal))
             return valueLocal;
         logger.Debug(() => $"Failed loading key <{key}> for i18n language <{lang}>. Fallback to en.");
-        if (en.TryGetValue(key, out var valueEn))
+        if (langEn.TryGetValue(key, out var valueEn))
             return valueEn;
         logger.Fatal($"Failed loading key <{key}> for fallback language en.");
         return null;

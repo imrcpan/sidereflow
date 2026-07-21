@@ -1,0 +1,117 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        xmlns:vm="using:SidereFlow.Desktop.Presentation.Windows"
+        x:Class="SidereFlow.Desktop.Presentation.Windows.WinLyrics"
+        x:DataType="vm:WinLyricsViewModel"
+        xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+        Width="600"
+        Height="100"
+        Background="Transparent"
+        Topmost="True"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="0"
+        WindowDecorations="None">
+    <Design.DataContext>
+        <vm:WinLyricsViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,*"
+          Background="Transparent"
+          PointerEntered="OnProgressPointerEntered"
+          PointerExited="OnProgressPointerExited"
+          PointerPressed="OnTitleBarPointerPressed">
+
+        <Grid Grid.Row="0"
+              IsVisible="{Binding !OnHover}"
+              Height="26"/>
+
+        <Grid Grid.Row="1"
+              IsVisible="{Binding OnHover}"
+              Background="#801c1c1c"
+              HorizontalAlignment="Center">
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Margin="2,0,2,0">
+
+                <Button Width="20"
+                        Height="20"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        Command="{Binding OpenMainPage}">
+                    <Svg Path="/Assets/Icons/music.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }" />
+                </Button>
+                <Button Width="22"
+                        Height="22"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        Command="{Binding PlayerGoBack}">
+                    <Svg Path="/Assets/Icons/player_next.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }">
+                        <Svg.RenderTransform>
+                            <ScaleTransform ScaleX="-1" />
+                        </Svg.RenderTransform>
+                    </Svg>
+                </Button>
+                <Button Width="20"
+                        Height="20"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        IsVisible="{Binding !StateStore.IsPlaying}"
+                        Command="{Binding PlayerTogglePlay}">
+                    <Svg Path="/Assets/Icons/player_play.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }" />
+                </Button>
+                <Button Width="20"
+                        Height="20"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        IsVisible="{Binding StateStore.IsPlaying}"
+                        Command="{Binding PlayerTogglePlay}">
+                    <Svg Path="/Assets/Icons/player_pause.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }" />
+                </Button>
+                <Button Width="22"
+                        Height="22"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        Command="{Binding PlayerGoForward}">
+                    <Svg Path="/Assets/Icons/player_next.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }" />
+                </Button>
+                <Button Width="22"
+                        Height="22"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        Command="{Binding OpenLyricsSetting}">
+                    <Svg Path="/Assets/Icons/setting_filled.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }" />
+                </Button>
+                <Button Width="22"
+                        Height="22"
+                        Padding="0"
+                        Background="Transparent"
+                        Margin="2"
+                        Command="{Binding OnWinClose}">
+                    <Svg Path="/Assets/Icons/win_close.svg"
+                         Css="path { fill: rgba(235,235,235,0.7); }" />
+                </Button>
+
+            </StackPanel>
+        </Grid>
+
+        <page:LyricsView Grid.Row="2"
+                         Background="#801c1c1c" />
+
+        </Grid>
+    
+</Window>
