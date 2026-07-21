@@ -57,7 +57,7 @@ internal sealed unsafe class OpenedAudioDecoder : IDisposable
                     var receiveResult = CodecContext.ReceiveFrame(Frame);
                     if (receiveResult >= 0)
                         return true;
-                    if (FFmpegError.IsAgain(receiveResult))
+                    if (FFmpegError.IsEAGAIN(receiveResult))
                         break;
                     FFmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
                 }

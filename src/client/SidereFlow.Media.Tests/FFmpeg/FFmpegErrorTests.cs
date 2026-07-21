@@ -15,9 +15,9 @@ public sealed class FFmpegErrorPureTests
     public void ErrorHelpers_RecognizeKnownCodes()
     {
         Assert.True(FFmpegError.IsEndOfFile(ffmpeg.AVERROR_EOF));
-        Assert.True(FFmpegError.IsAgain(ffmpeg.AVERROR(ffmpeg.EAGAIN)));
+        Assert.True(FFmpegError.IsEAGAIN(ffmpeg.AVERROR(ffmpeg.EAGAIN)));
         Assert.False(FFmpegError.IsEndOfFile(0));
-        Assert.False(FFmpegError.IsAgain(0));
+        Assert.False(FFmpegError.IsEAGAIN(0));
     }
 
     [Fact]

@@ -24,11 +24,11 @@ internal class AudioDecoderPump(
                     var streamIndex = context.AudioStreamIndex;
                     var timebaseSec = context.FormatContext.CalculateTimebaseSec(streamIndex);
                     var codecFrameTime = context.Frame.GetFrameTime(timebaseSec);
-                    
+
                     context.LastAvailableFrameTime = codecFrameTime;
                     if (codecFrameTime != TimeSpan.Zero)
                         context.LastAvailableNoZeroFrameTime = codecFrameTime;
-                    
+
                     var resample = context.ResampleContext.Convert(context.Frame);
                     outBuffer.ReplaceWithNew(resample);
                 }
@@ -54,11 +54,15 @@ internal class AudioDecoderPump(
             }
 
             // Case 3: Unrecoverable error.
-            if (!FFmpegError.IsAgain(receiveResult))
+            if (!FFmpegError.IsEAGAIN(receiveResult))
                 FFmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
 
             // Case 4: Receive EAGAIN.
             // Means decoder need more packet input.
+            if (decodeState.FlushPacketSent)
+                FFmpegError.ThrowIfError(receiveResult,
+                    "unexpectedly received EAGAIN again after FlushPacketSent");
+
             if (!decodeState.InputExhausted)
             {
                 if (TryReadAndSendPacket())
@@ -66,23 +70,18 @@ internal class AudioDecoderPump(
                 decodeState.InputExhausted = true;
             }
 
-            if (!decodeState.FlushPacketSent)
-            {
-                FFmpegError.ThrowIfError(
-                    context.CodecContext.SendPacket(null),
-                    "flush audio decoder");
-                decodeState.FlushPacketSent = true;
-                continue;
-            }
-
-            // Recheck pending delayed samples in resampler.
-            outBuffer.ReplaceWithNew(context.ResampleContext.Drain());
-            if (!outBuffer.IsEmpty)
-                return true;
-
-            decodeState.EndOfStream = true;
-            return false;
+            FFmpegError.ThrowIfError(
+                context.CodecContext.SendPacket(null),
+                "flush audio decoder");
+            decodeState.FlushPacketSent = true;
         }
+    }
+
+    private bool sendPacketPendingRetry = false;
+
+    public void Clear()
+    {
+        sendPacketPendingRetry = false;
     }
 
     // Read packet and fill encoder.
@@ -91,36 +90,38 @@ internal class AudioDecoderPump(
     {
         while (true)
         {
-            var readResult = context.FormatContext.ReadFrame(context.Packet);
-            if (readResult < 0)
+            if (!sendPacketPendingRetry)
             {
-                if (FFmpegError.IsEndOfFile(readResult))
+                var readResult = context.FormatContext.ReadFrame(context.Packet);
+                if (readResult < 0 && FFmpegError.IsEndOfFile(readResult))
                 {
                     context.Packet.Unref();
                     return false;
                 }
                 FFmpegError.ThrowIfError(readResult, "read next audio packet");
-            }
-            try
-            {
+
                 if (context.Packet.PacketStreamIndex != context.AudioStreamIndex)
+                {
+                    context.Packet.Unref();
                     continue;
+                }
                 context.LastAvailablePacketPts = context.Packet.Pts;
+            }
 
-                var sendResult = context.CodecContext.SendPacket(context.Packet);
+            var sendResult = context.CodecContext.SendPacket(context.Packet);
 
-                // Input queue of encoder is full.
-                if (FFmpegError.IsAgain(sendResult))
-                    return true;
-
-                FFmpegError.ThrowIfError(sendResult, "submit audio packet to decoder");
-
+            // Input queue of encoder is full.
+            if (FFmpegError.IsEAGAIN(sendResult))
+            {
+                sendPacketPendingRetry = true;
                 return true;
             }
-            finally
-            {
-                context.Packet.Unref();
-            }
+            sendPacketPendingRetry = false;
+
+            context.Packet.Unref();
+
+            FFmpegError.ThrowIfError(sendResult, "submit audio packet to decoder");
+            return true;
         }
     }
 }

@@ -59,7 +59,7 @@ public sealed unsafe class FFmpegFormatCodecTests
 
         var result = decoder.CodecContext.ReceiveFrame(decoder.Frame);
 
-        Assert.True(FFmpegError.IsAgain(result));
+        Assert.True(FFmpegError.IsEAGAIN(result));
     }
 
     [Fact]

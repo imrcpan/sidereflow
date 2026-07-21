@@ -84,6 +84,7 @@ internal class AudioDecoderCore : IDisposable
     {
         outBuffer.Clear();
         context.Packet.Unref();
+        pump.Clear();
         context.Frame.Unref();
 
         var streamIndex = context.AudioStreamIndex;

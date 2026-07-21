@@ -24,7 +24,7 @@ internal static unsafe class FFmpegError
         return errorCode == ffmpeg.AVERROR_EOF;
     }
 
-    public static bool IsAgain(int errorCode)
+    public static bool IsEAGAIN(int errorCode)
     {
         return errorCode == ffmpeg.AVERROR(ffmpeg.EAGAIN);
     }
