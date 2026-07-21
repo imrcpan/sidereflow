@@ -157,12 +157,12 @@ internal class AudioOutput : IDisposable
 
         if (state == AudioOutputState.Disposed)
             return;
-
         state = AudioOutputState.Disposed;
 
-        core.Dispose();
         taskPullAudio?.Wait();
         taskPullAudio = null;
+        core.Dispose();
+        
         GC.SuppressFinalize(this);
     }
 

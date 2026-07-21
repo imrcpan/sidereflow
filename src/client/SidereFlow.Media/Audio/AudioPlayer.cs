@@ -171,8 +171,8 @@ public class AudioPlayer : IDisposable
     {
         lock (playOperationLock)
         {
-            output.PullingPause();
             // Then output commit count will not increase.
+            output.PullingPause();
             output.ClearBuffer();
 
             decoder.Seek(time);
@@ -189,9 +189,10 @@ public class AudioPlayer : IDisposable
 
     public void Dispose()
     {
+        output.PullingPause();
         Stop();
-        decoder.Dispose();
         output.Dispose();
+        decoder.Dispose();
         GC.SuppressFinalize(this);
     }
 }
