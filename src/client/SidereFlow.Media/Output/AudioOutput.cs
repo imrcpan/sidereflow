@@ -111,9 +111,13 @@ internal class AudioOutput : IDisposable
         catch (OperationCanceledException)
         {
         }
+        catch (Exception ex)
+        {
+            logger.Error($"AudioOutput Exit Pulling with Error: {ex.Message}");
+        }
         finally
         {
-            OnAudioEnd();
+            _OnAudioEnd();
         }
     }
 
@@ -132,9 +136,12 @@ internal class AudioOutput : IDisposable
         pullingRequirePause = false;
     }
 
-    private void OnAudioEnd()
+    public Action? OnAudioEnd { get; set; }
+
+    private void _OnAudioEnd()
     {
         Stop();
+        OnAudioEnd?.Invoke();
     }
 
     public ulong BytesCommit => core.BytesCommit;
@@ -162,7 +169,7 @@ internal class AudioOutput : IDisposable
         taskPullAudio?.Wait();
         taskPullAudio = null;
         core.Dispose();
-        
+
         GC.SuppressFinalize(this);
     }
 

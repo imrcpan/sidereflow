@@ -28,7 +28,7 @@ public partial class PlaylistView : UserControl
     }
 }
 
-public class PlaylistViewModel : ViewModelBase
+public partial class PlaylistViewModel : ViewModelBase
 {
     private const int defaultWidth = 300;
     public static int DefaultWidth => defaultWidth;
@@ -43,13 +43,26 @@ public class PlaylistViewModel : ViewModelBase
         if (control?.DataContext is not SourceItemDisplay item)
             return;
         logger.Info($"Playlist select item <{item.SourceItem.Filename}>.");
-        if (item == Service.Instance.PlaylistStore.ChosenMediaItem)
-        {
-            logger.Info("Playlist select item same as current item. Ignoring.");
-            return;
-        }
         item.Active = true;
         Service.Instance.PlaylistStore.ChosenMediaItem?.Active = false;
         Service.Instance.Event.SwitchPlaying(item);
+    }
+
+    [ObservableProperty] private string searchInput = string.Empty;
+    [ObservableProperty] private SourceItemDisplay[] searchResult = [];
+    [ObservableProperty] private bool onSearch = false;
+
+    partial void OnSearchInputChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            OnSearch = false;
+            return;
+        }
+        OnSearch = true;
+        SearchResult = Service.Instance.Core.PlaylistSearch
+            .Search(value)
+            .Select(x => new SourceItemDisplay(x))
+            .ToArray();
     }
 }

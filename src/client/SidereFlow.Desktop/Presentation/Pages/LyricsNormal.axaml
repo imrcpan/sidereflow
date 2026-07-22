@@ -11,7 +11,7 @@
     </Design.DataContext>
 
     <TextBlock Text="{Binding Text}"
-               FontSize="30"
+               FontSize="{Binding FontSize}"
                VerticalAlignment="Center"
                HorizontalAlignment="Center" />
 

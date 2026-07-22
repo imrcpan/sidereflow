@@ -1,4 +1,6 @@
-﻿using Avalonia;
+﻿using System;
+using System.Collections.Generic;
+using Avalonia;
 using Avalonia.Controls;
 
 namespace SidereFlow.Desktop.Presentation.Windows;
@@ -24,7 +26,7 @@ public class WindowHost<T> where T : Window, new()
     private Window? instance = null;
 
     public bool IsOpen => instance != null;
-    
+
     public void Open()
     {
         if (instance == null)
@@ -72,7 +74,7 @@ public class WindowHost<T> where T : Window, new()
     {
         instance?.WindowState = WindowState.Minimized;
     }
-    
+
     public void ToggleMaximize()
     {
         if (instance == null)

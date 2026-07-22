@@ -1,5 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
 using SidereFlow.Core;
 using SidereFlow.Desktop.Presentation.Pages;
 using SidereFlow.Desktop.Presentation.Types;
@@ -14,6 +19,22 @@ public class Event(
     SFCore core,
     Logger logger)
 {
+    public void Init()
+    {
+        core.SetAudioEndCallback(BackendAudioEndCallback);
+        Task.Run(ScanChosenPlaylist);
+        Task.Factory.StartNew(
+            ListenPlayProgress,
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
+    }
+
+    public void BackendAudioEndCallback()
+    {
+        stateStore.IsPlaying = false;
+    }
+
     public void PlayerTogglePlay()
     {
         if (stateStore.IsPlaying)
@@ -68,6 +89,14 @@ public class Event(
 
             playlistStore.ChosenPlaylistItems = new SourceItemDisplayGroup(meta.Items);
             playlistStore.ChosenPlaylistTree = meta.Tree;
+            var searchItems = playlistStore.ChosenPlaylistItems
+                .MediaItems.Select(x => x.SourceItem).ToArray();
+            core.PlaylistSearch.Build(searchItems);
+        }
+        catch (Exception ex)
+        {
+            logger.Error($"ScanPlaylist Error: {ex.Message}");
+            core.PlaylistSearch.Build([]);
         }
         finally
         {
@@ -92,41 +121,101 @@ public class Event(
         }
         core.SetAudioPlayer(
             playlistStore.ChosenPlaylistTree.FullPath,
-            playlistStore.ChosenMediaItem.SourceItem);
+            item.SourceItem);
         stateStore.IsPlaying = true;
         core.ToggleAudioPlayerPlaying();
+        var audioAbsPath = Path.Combine(
+            playlistStore.ChosenPlaylistTree.FullPath,
+            item.SourceItem.RelativePath);
+        if (core.TryReadCover(audioAbsPath, out var cover))
+        {
+            try
+            {
+                using var stream = new MemoryStream(cover);
+                var image = new Bitmap(stream);
+                stateStore.ChosenMediaCover = image;
+                stateStore.ChosenMediaCoverExist = true;
+            }
+            catch (Exception ex)
+            {
+                stateStore.ChosenMediaCover = null;
+                stateStore.ChosenMediaCoverExist = false;
+                logger.Error($"Load Cover Error: {ex.Message}");
+            }
+        }
+        else
+        {
+            stateStore.ChosenMediaCover = null;
+            stateStore.ChosenMediaCoverExist = false;
+        }
     }
 
-    public Action? UpdateProgressCallback = null;
-    public Action? UpdateLyricsCallback = null;
+    public Dictionary<string, Action?> PlayProgressUpdateCallbacks = [];
 
-    public async Task ListenPlayProgress()
+    private async Task ListenPlayProgress()
     {
         while (true)
         {
-            var progress = core.GetTimeProgress();
-            if (progress == null)
+            try
             {
-                stateStore.PlayerTotalTimeValue = TimeSpan.Zero;
-                stateStore.PlayerTotalTime = SFCore.ProgressZeroTimeStr;
-                stateStore.PlayerCurrentTime = SFCore.ProgressZeroTimeStr;
-                stateStore.PlayerProgressPercent = 0;
+                var progress = core.GetTimeProgress();
+                if (progress == null)
+                {
+                    stateStore.PlayerTotalTimeValue = TimeSpan.Zero;
+                    stateStore.PlayerTotalTime = SFCore.ProgressZeroTimeStr;
+                    stateStore.PlayerCurrentTime = SFCore.ProgressZeroTimeStr;
+                    stateStore.PlayerProgressPercent = 0;
+                }
+                else
+                {
+                    var total = progress.Value.Total;
+                    var current = progress.Value.Current;
+                    stateStore.PlayerTotalTimeValue = total;
+                    stateStore.PlayerTotalTime =
+                        SFCore.GetProgressTimeStr(total);
+                    stateStore.PlayerCurrentTime =
+                        SFCore.GetProgressTimeStr(current);
+                    stateStore.PlayerProgressPercent =
+                        current.TotalMilliseconds / total.TotalMilliseconds;
+                }
+                foreach (var (key, callback) in PlayProgressUpdateCallbacks)
+                {
+                    try
+                    {
+                        callback?.Invoke();
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Error(
+                            $"PlayProgressUpdateCallbacks Error at <{key}>: {ex.Message}");
+                    }
+                }
             }
-            else
+            catch (Exception ex)
             {
-                var total = progress.Value.Total;
-                var current = progress.Value.Current;
-                stateStore.PlayerTotalTimeValue = total;
-                stateStore.PlayerTotalTime =
-                    SFCore.GetProgressTimeStr(total);
-                stateStore.PlayerCurrentTime =
-                    SFCore.GetProgressTimeStr(current);
-                stateStore.PlayerProgressPercent =
-                    current.TotalMilliseconds / total.TotalMilliseconds;
+                logger.Error($"Event ListenPlayProgress Error: {ex.Message}");
             }
-            UpdateProgressCallback?.Invoke();
-            UpdateLyricsCallback?.Invoke();
-            await Task.Delay(500);
+            await Task.Delay(50);
         }
+    }
+
+    public Action? LyricsFontSizeChangeCallback = null;
+
+    public void OnLyricsWinSizeChange(double width, double height)
+    {
+        stateStore.WinLyricsWidth = (int)width;
+        stateStore.WinLyricsHeight = (int)height;
+        LyricsFontSizeChangeCallback?.Invoke();
+    }
+
+    public Dictionary<string, Action<double, double>?> WinMainResizeCallbacks { get; } = [];
+
+    public void SeekByPercent(double percent)
+    {
+        core.SeekByPercent(percent, out var playerRequireReset);
+        if (!playerRequireReset)
+            return;
+        SwitchPlaying(playlistStore.ChosenMediaItem);
+        core.SeekByPercent(percent, out _);
     }
 }

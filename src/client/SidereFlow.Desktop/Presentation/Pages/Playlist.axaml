@@ -17,12 +17,20 @@
         <Grid Grid.Row="0">
             <TextBlock
                 Text="Playlist"
+                IsVisible="{Binding !OnSearch}"
                 FontSize="16"
-                Padding="8"
+                Padding="12,8,8,8"
+                FontWeight="Bold" />
+            <TextBlock
+                Text="Search Result"
+                IsVisible="{Binding OnSearch}"
+                FontSize="16"
+                Padding="12,8,8,8"
                 FontWeight="Bold" />
         </Grid>
 
         <Grid Grid.Row="1"
+              IsVisible="{Binding !OnSearch}"
               Background="#2b2b2b">
             <ListBox
                 Padding="0,8,0,8"
@@ -69,10 +77,59 @@
             </ListBox>
         </Grid>
 
+        <Grid Grid.Row="1"
+              IsVisible="{Binding OnSearch}"
+              Background="#2b2b2b">
+            <ListBox
+                Padding="0,8,0,8"
+                Background="Transparent"
+                ScrollViewer.AllowAutoHide="False"
+                DoubleTapped="OnItemDoubleTapped"
+                ItemContainerTheme="{StaticResource SimpleListBoxItemTheme}"
+                ItemsSource="{Binding SearchResult}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="type:SourceItemDisplay">
+                        <Grid>
+                            <Border
+                                IsVisible="{Binding Active}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Background="#202020">
+                            </Border>
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Margin="12,4,12,4">
+                                <Border
+                                    IsVisible="{Binding IsVideo}"
+                                    Padding="6,2"
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    Background="#2F5EA8"
+                                    CornerRadius="4">
+                                    <TextBlock
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="White"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Text="MV" />
+                                </Border>
+                                <TextBlock
+                                    FontSize="13"
+                                    Foreground="#DCEBEBEB"
+                                    Text="{Binding SourceItem.Filename}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
         <Grid Grid.Row="2">
             <Border Padding="8">
                 <Grid>
                     <TextBox
+                        Text="{Binding SearchInput, Mode=TwoWay}"
                         Height="24"
                         Padding="36,0,8,0"
                         Background="#2a2a2a"

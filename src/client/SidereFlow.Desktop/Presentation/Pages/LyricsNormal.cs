@@ -1,6 +1,8 @@
-﻿using Avalonia.Controls;
+﻿using System;
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SidereFlow.Desktop.Presentation.Base;
+using SidereFlow.Desktop.Store;
 
 namespace SidereFlow.Desktop.Presentation.Pages;
 
@@ -11,13 +13,16 @@ public partial class LyricsNormalView : UserControl
         InitializeComponent();
         var model = new LyricsNormalViewModel();
         DataContext = model;
-        Service.Instance.Event.UpdateLyricsCallback = model.Update;
+        Service.Instance.Event.LyricsFontSizeChangeCallback = model.OnWinResize;
+        Service.Instance.Event.PlayProgressUpdateCallbacks
+            [nameof(LyricsNormalView)] = model.Update;
     }
 }
 
 public partial class LyricsNormalViewModel : ViewModelBase
 {
     [ObservableProperty] private string text = string.Empty;
+    [ObservableProperty] private int fontSize = ComputeFontSize();
 
     public void Update()
     {
@@ -29,4 +34,17 @@ public partial class LyricsNormalViewModel : ViewModelBase
         }
         Text = lyric.Value.Lines[lyric.Value.CurrentIndex].Text ?? string.Empty;
     }
+
+    public void OnWinResize()
+    {
+        FontSize = ComputeFontSize();
+    }
+
+    private static int ComputeFontSize()
+    {
+        var height = Service.Instance.StateStore.WinLyricsHeight;
+        return Math.Min((int)(height * 6.0 / 13.0), height - 5);
+    }
+
+    public static StateStore StateStore { get; } = Service.Instance.StateStore;
 }

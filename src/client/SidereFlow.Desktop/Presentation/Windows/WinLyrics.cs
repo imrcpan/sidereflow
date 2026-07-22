@@ -7,15 +7,16 @@ using SidereFlow.Desktop.Store;
 
 namespace SidereFlow.Desktop.Presentation.Windows;
 
-public partial class WinLyrics : WinBase
+public partial class WinLyrics : Window
 {
     private readonly WinLyricsViewModel model;
-    
+
     public WinLyrics()
     {
         InitializeComponent();
         model = new WinLyricsViewModel();
         DataContext = model;
+        SizeChanged += OnSizeChanged;
     }
 
     public void OnProgressPointerEntered(object? sender, PointerEventArgs e)
@@ -27,13 +28,30 @@ public partial class WinLyrics : WinBase
     {
         model.OnHover = false;
     }
+
+    protected void OnTitleBarPointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        BeginMoveDrag(e);
+    }
+
+    private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        var width = e.NewSize.Width;
+        var height = e.NewSize.Height;
+        Service.Instance.Event.OnLyricsWinSizeChange(width, height);
+    }
 }
 
 public partial class WinLyricsViewModel : ViewModelBase
 {
     [ObservableProperty] private bool onHover = false;
     public static StateStore StateStore { get; } = Service.Instance.StateStore;
-    
+
     public void OnWinClose()
     {
         Service.Instance.Event.ToggleShowLyrics();
@@ -46,22 +64,18 @@ public partial class WinLyricsViewModel : ViewModelBase
 
     public void PlayerGoBack()
     {
-        
     }
 
     public void PlayerTogglePlay()
     {
         Service.Instance.Event.PlayerTogglePlay();
     }
-    
+
     public void PlayerGoForward()
     {
-        
     }
 
     public void OpenLyricsSetting()
     {
-        
     }
-    
 }

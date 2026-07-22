@@ -38,6 +38,36 @@ public class SFCore(Logger logger)
         return meta;
     }
 
+    public bool TryReadCover(string path, out byte[] cover)
+    {
+        try
+        {
+            var read = AudioPlayer.ReadCover(path);
+            if (read == null)
+            {
+                logger.Info($"TryReadCover Failed: <Path={path}> No cover found.");
+                cover = [];
+                return false;
+            }
+            if (read.Length == 0)
+            {
+                logger.Info($"TryReadCover Failed: <Path={path}> Cover found do not has any byte.");
+                cover = [];
+                return false;
+            }
+            cover = read;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.Error($"TryReadCover Error: <Path={path}> {ex.Message}");
+            cover = [];
+            return false;
+        }
+    }
+
+    public PlaylistSearch PlaylistSearch { get; } = new(logger);
+
     private AudioPlayer? audioPlayer = null;
     private ReaderWriterLockSlim audioPlayerLock = new();
 
@@ -76,7 +106,8 @@ public class SFCore(Logger logger)
                     pathAudio: audioAbsPath,
                     pathLyrics: audioLyrics ?? [],
                     device: useDevice,
-                    logger);
+                    logger: logger,
+                    onAudioEnd: audioEndCallback);
                 logger.Info($"SetAudioPlayer: Current player set to audio <{source.Filename}>.");
             }
             catch (Exception ex)
@@ -150,9 +181,10 @@ public class SFCore(Logger logger)
         }
     }
 
-    public void SeekByPercent(double percent)
+    public void SeekByPercent(double percent, out bool playerRequireReset)
     {
         audioPlayerLock.EnterReadLock();
+        playerRequireReset = false;
         try
         {
             if (audioPlayer == null)
@@ -163,6 +195,7 @@ public class SFCore(Logger logger)
             if (audioPlayer.State == AudioOutputState.Stopped
                 || audioPlayer.State == AudioOutputState.Disposed)
             {
+                playerRequireReset = true;
                 logger.Info("AudioPlayer: Player released. Cannot seek.");
                 return;
             }
@@ -172,7 +205,7 @@ public class SFCore(Logger logger)
             var seekTicks = totalTicks * percent;
             var seekTime = TimeSpan.FromTicks((long)seekTicks);
             var seekTimeString = GetProgressTimeStr(seekTime);
-            logger.Info($"AudioPlayer: Seek by percent {percent} to {seekTimeString}/{totalTimeString}.");
+            logger.Info($"AudioPlayer: Seek by percent {percent:F5} to {seekTimeString}/{totalTimeString}.");
             audioPlayer.Seek(seekTime);
         }
         finally
@@ -205,5 +238,13 @@ public class SFCore(Logger logger)
         var progress = audioPlayer?.GetLyricProgress(time);
         audioPlayerLock.ExitReadLock();
         return progress;
+    }
+
+    private Action? audioEndCallback = null;
+
+    public void SetAudioEndCallback(Action callback)
+    {
+        audioEndCallback = callback;
+        audioPlayer?.OnAudioEnd = callback;
     }
 }

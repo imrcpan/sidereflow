@@ -8,7 +8,8 @@ internal static class FFmpegPcmMapper
     public static PcmSampleFormat ToPcmSampleFormat(AVSampleFormat sampleFormat)
     {
         if (ffmpeg.av_sample_fmt_is_planar(sampleFormat) != 0)
-            throw new NotSupportedException($"Planar FFmpeg sample format '{sampleFormat}' is not supported by PcmFormat mapping.");
+            throw new NotSupportedException(
+                $"Planar FFmpeg sample format '{sampleFormat}' is not supported by PcmFormat mapping.");
 
         return sampleFormat switch
         {
@@ -17,7 +18,8 @@ internal static class FFmpegPcmMapper
             AVSampleFormat.AV_SAMPLE_FMT_S32 => PcmSampleFormat.S32,
             AVSampleFormat.AV_SAMPLE_FMT_FLT => PcmSampleFormat.F32,
             AVSampleFormat.AV_SAMPLE_FMT_DBL => PcmSampleFormat.F64,
-            _ => throw new NotSupportedException($"FFmpeg sample format '{sampleFormat}' is not supported by PcmFormat mapping."),
+            _ => throw new NotSupportedException(
+                $"FFmpeg sample format '{sampleFormat}' is not supported by PcmFormat mapping."),
         };
     }
 
@@ -30,7 +32,24 @@ internal static class FFmpegPcmMapper
             PcmSampleFormat.S32 => AVSampleFormat.AV_SAMPLE_FMT_S32,
             PcmSampleFormat.F32 => AVSampleFormat.AV_SAMPLE_FMT_FLT,
             PcmSampleFormat.F64 => AVSampleFormat.AV_SAMPLE_FMT_DBL,
-            _ => throw new NotSupportedException($"PCM sample format '{sampleFormat}' is not supported by FFmpeg mapping."),
+            _ => throw new NotSupportedException(
+                $"PCM sample format '{sampleFormat}' is not supported by FFmpeg mapping."),
         };
+    }
+
+    public static PcmSampleFormat ToInterleavedPcmSampleFormat(
+        AVSampleFormat sourceSampleFormat)
+    {
+        var packedSampleFormat =
+            ffmpeg.av_get_packed_sample_fmt(sourceSampleFormat);
+
+        if (packedSampleFormat == AVSampleFormat.AV_SAMPLE_FMT_NONE)
+        {
+            throw new NotSupportedException(
+                $"FFmpeg sample format '{sourceSampleFormat}' cannot be " +
+                "converted to an interleaved PCM format.");
+        }
+
+        return ToPcmSampleFormat(packedSampleFormat);
     }
 }

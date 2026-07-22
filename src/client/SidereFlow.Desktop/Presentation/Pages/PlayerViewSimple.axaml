@@ -1,0 +1,38 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             xmlns:type="using:SidereFlow.Desktop.Presentation.Types"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.PlayerViewSimpleView"
+             x:DataType="page:PlayerViewSimpleViewModel">
+    <Design.DataContext>
+        <page:PlayerViewSimpleViewModel />
+    </Design.DataContext>
+
+    <Border
+        HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
+        Padding="{Binding PaddingForBottom}">
+        <Grid
+            HorizontalAlignment="Stretch"
+            ColumnDefinitions="*,Auto,*">
+            <Image Grid.Column="0"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Center"
+                   Width="{Binding ImgSize}"
+                   Height="{Binding ImgSize}"
+                   Source="{Binding StateStore.ChosenMediaCover}" />
+            <Grid Grid.Column="1"
+                  Width="80">
+            </Grid>
+            <Grid Grid.Column="2"
+                  HorizontalAlignment="Left"
+                  VerticalAlignment="Center">
+                <page:ScrollLyricsView></page:ScrollLyricsView>
+            </Grid>
+        </Grid>
+    </Border>
+
+</UserControl>

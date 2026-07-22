@@ -15,10 +15,9 @@ public class Service
         StateStore = new StateStore();
         PlaylistStore = new PlaylistStore(Logger);
         Core = new SFCore(Logger);
-        Event = new Event(StateStore, PlaylistStore, Core, Logger);
         Core.Init();
-        Task.Run(Event.ListenPlayProgress);
-        Task.Run(Event.ScanChosenPlaylist);
+        Event = new Event(StateStore, PlaylistStore, Core, Logger);
+        Event.Init();
     }
 
     public Logger Logger { get; }

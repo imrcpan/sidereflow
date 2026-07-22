@@ -7,7 +7,7 @@
         x:Class="SidereFlow.Desktop.Presentation.Windows.WinMain"
         x:DataType="win:WinMainViewModel"
         xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
-        Width="980"
+        Width="1080"
         Height="640"
         MinWidth="600"
         MinHeight="300"

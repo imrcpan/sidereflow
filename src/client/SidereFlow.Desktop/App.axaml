@@ -12,8 +12,9 @@
 
     <Application.Resources>
         <FontFamily x:Key="ContentControlThemeFontFamily">
-            /Assets/Fonts/InterVariable.ttf#Inter,
-            /Assets/Fonts/MiSansVF.ttf#MiSans
+            <!-- /Assets/Fonts/InterVariable.ttf#Inter, -->
+            /Assets/Fonts/HarmonyOS_Sans_SC.ttf#HarmonyOS Sans SC
+            <!-- /Assets/Fonts/DingTalk JinBuTi.ttf#DingTalk JinBuTi -->
         </FontFamily>
         <ControlTheme x:Key="{x:Type WindowDrawnDecorations}" TargetType="WindowDrawnDecorations">
             <Setter Property="Template">

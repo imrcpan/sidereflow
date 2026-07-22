@@ -88,16 +88,16 @@ public class Logger : ILogger
         return File.ReadAllText(pathLog);
     }
 
-    private static string UtcTimeNow()
+    private static string UtcTimeStr(DateTime? time = null)
     {
-        return DateTime.UtcNow.ToString("MMddHHmmss");
+        return (time ?? DateTime.UtcNow).ToString("MMddHHmmss");
     }
 
     public void Debug(Func<string> message)
     {
         if (!enableDebug)
             return;
-        var fmt = $"DBG {UtcTimeNow()} {message.Invoke()}";
+        var fmt = $"DBG {UtcTimeStr()} {message.Invoke()}";
         LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
@@ -109,7 +109,7 @@ public class Logger : ILogger
     {
         if (!enableDebug)
             return;
-        var fmt = $"DBG {UtcTimeNow()} {message}";
+        var fmt = $"DBG {UtcTimeStr()} {message}";
         LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
@@ -121,7 +121,7 @@ public class Logger : ILogger
     {
         if (!enableInfo)
             return;
-        var fmt = $"INF {UtcTimeNow()} {message}";
+        var fmt = $"INF {UtcTimeStr()} {message}";
         LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
@@ -132,7 +132,7 @@ public class Logger : ILogger
 
     public void Warn(string message)
     {
-        var fmt = $"WRN {UtcTimeNow()} {message}";
+        var fmt = $"WRN {UtcTimeStr()} {message}";
         LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
@@ -141,9 +141,28 @@ public class Logger : ILogger
         }
     }
 
+    private readonly List<(DateTime, string)> errors = [];
+
+    public List<(DateTime, string)> GetErrors()
+    {
+        return errors;
+    }
+
+    public bool HasErrors()
+    {
+        return errors.Count > 0;
+    }
+
+    public void ClearErrors()
+    {
+        errors.Clear();
+    }
+
     public void Error(string message)
     {
-        var fmt = $"ERR {UtcTimeNow()} {message}";
+        var time = DateTime.UtcNow;
+        errors.Add((time, message));
+        var fmt = $"ERR {UtcTimeStr(time)} {message}";
         LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {
@@ -154,7 +173,9 @@ public class Logger : ILogger
 
     public void Fatal(string message)
     {
-        var fmt = $"FTL {UtcTimeNow()} {message}";
+        var time = DateTime.UtcNow;
+        errors.Add((time, message));
+        var fmt = $"FTL {UtcTimeStr(time)} {message}";
         LogWriter.FileWriteLine(pathLog, fmt);
         if (enableConsole)
         {

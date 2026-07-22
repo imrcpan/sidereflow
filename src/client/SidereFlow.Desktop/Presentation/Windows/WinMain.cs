@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -7,9 +9,9 @@ using SidereFlow.Desktop.Presentation.Base;
 
 namespace SidereFlow.Desktop.Presentation.Windows;
 
-public partial class WinMain : WinBase
+public partial class WinMain : Window
 {
-    private Grid? root;
+    private readonly Grid? root;
 
     public WinMain()
     {
@@ -21,6 +23,42 @@ public partial class WinMain : WinBase
             PointerPressedEvent,
             OnPointerPressed,
             RoutingStrategies.Tunnel);
+        SizeChanged += OnSizeChanged;
+    }
+
+    private void OnSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        var newSize = e.NewSize;
+        var callbacks = Service.Instance.Event.WinMainResizeCallbacks;
+        foreach (var (key, callback) in callbacks)
+        {
+            try
+            {
+                callback?.Invoke(newSize.Width, newSize.Height);
+            }
+            catch (Exception ex)
+            {
+                Service.Instance.Logger.Error(
+                    $"WinMainResizeCallbacks Error at <{key}>: {ex.Message}");
+            }
+        }
+    }
+
+    protected void OnTitleBarPointerPressed(
+        object? sender,
+        PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        if (e.ClickCount == 2)
+        {
+            Win.Main.ToggleMaximize();
+            e.Handled = true;
+            return;
+        }
+
+        BeginMoveDrag(e);
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)

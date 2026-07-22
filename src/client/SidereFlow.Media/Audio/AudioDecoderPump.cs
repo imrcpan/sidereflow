@@ -55,7 +55,17 @@ internal class AudioDecoderPump(
 
             // Case 3: Unrecoverable error.
             if (!FFmpegError.IsEAGAIN(receiveResult))
+            {
+                FFmpegError.Logger?.Error(
+                    $"FFmpeg ReceiveFrame Failed: " +
+                    $"ErrorCode={receiveResult}, " +
+                    $"InputExhausted={decodeState.InputExhausted}, " +
+                    $"FlushPacketSent={decodeState.FlushPacketSent}, " +
+                    $"SendPacketPendingRetry={sendPacketPendingRetry}, " +
+                    $"LastPacketPts={context.LastAvailablePacketPts}, " +
+                    $"LastFrameTime={context.LastAvailableFrameTime}.");
                 FFmpegError.ThrowIfError(receiveResult, "receive decoded audio frame");
+            }
 
             // Case 4: Receive EAGAIN.
             // Means decoder need more packet input.

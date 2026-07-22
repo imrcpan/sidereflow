@@ -35,6 +35,11 @@ public class AudioPlayer : IDisposable
         ffmpeg.RootPath = Path.Combine(appDir, "ffmpeg");
     }
 
+    public static byte[]? ReadCover(string path)
+    {
+        return FFmpegCoverReader.ReadCover(path);
+    }
+
     public static void SubsystemInit() => AudioDeviceSubsystem.Init();
 
     public static void SubsystemQuit() => AudioDeviceSubsystem.Quit();
@@ -67,9 +72,11 @@ public class AudioPlayer : IDisposable
         string pathAudio,
         string[] pathLyrics,
         string device,
-        Logger logger)
+        Logger logger,
+        Action? onAudioEnd)
     {
         this.logger = logger;
+        logger.Info($"Load Audio <{pathAudio}>.");
         var audioInfo = FFmpegFileInfo.GetFileInfo(pathAudio);
         output = new AudioOutput(
             logger: logger,
@@ -78,6 +85,7 @@ public class AudioPlayer : IDisposable
             {
                 DeviceName = device,
             });
+        output.OnAudioEnd = onAudioEnd;
         logger.Info($"Output Format: {output.OutputFormat.ToString()}.");
         decoder = new AudioDecoder(
             filepath: pathAudio,
@@ -142,6 +150,12 @@ public class AudioPlayer : IDisposable
         {
             output.Stop();
         }
+    }
+
+    public Action? OnAudioEnd
+    {
+        get => output.OnAudioEnd;
+        set => output.OnAudioEnd = value;
     }
 
     public TimeSpan GetTimeTotal()

@@ -56,7 +56,7 @@ internal class PlaylistFsScanner(Logger logger)
             dirname: Path.GetFileName(pathScan));
 
         Parallel.ForEach(
-            Directory.GetFiles(pathRoot),
+            Directory.GetFiles(pathScan),
             new ParallelOptions
             {
                 MaxDegreeOfParallelism = maxThread

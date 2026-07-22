@@ -34,22 +34,13 @@ public static unsafe class FFmpegFileInfo
             return new PcmFormat(
                 SampleRate: codecpar->sample_rate,
                 Channels: codecpar->ch_layout.nb_channels,
-                SampleFormat: FFmpegPcmMapper.ToPcmSampleFormat((AVSampleFormat)codecpar->format)
+                SampleFormat: FFmpegPcmMapper.ToInterleavedPcmSampleFormat(
+                    (AVSampleFormat)codecpar->format)
             );
         }
-        catch
+        finally
         {
-            // TODO
-            // try
-            // {
-            //     ffmpeg.avformat_close_input(&formatCtx);
-            // }
-            // catch (Exception exception)
-            // {
-            //     Console.WriteLine(exception);
-            // }
             ffmpeg.avformat_close_input(&formatCtx);
-            throw;
         }
     }
 }

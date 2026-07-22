@@ -19,7 +19,8 @@ public partial class PlayerControlBarView : UserControl
         InitializeComponent();
         model = new PlayerControlBarViewModel();
         DataContext = model;
-        Service.Instance.Event.UpdateProgressCallback = OnBackendProgressUpdate;
+        Service.Instance.Event.PlayProgressUpdateCallbacks
+            [nameof(PlayerControlBarView)] = OnBackendProgressUpdate;
     }
 
     private bool dragging;
@@ -51,7 +52,7 @@ public partial class PlayerControlBarView : UserControl
 
     public void OnProgressPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        Service.Instance.Core.SeekByPercent(model.DisplayProgress);
+        Service.Instance.Event.SeekByPercent(model.DisplayProgress);
         dragging = false;
         model.ProgressLineHeightReset();
         e.Pointer.Capture(null);

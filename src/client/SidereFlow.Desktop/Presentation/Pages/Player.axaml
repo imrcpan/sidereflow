@@ -16,7 +16,8 @@
 
             <Grid Grid.Column="0">
                 <Grid Background="#101010">
-                    <page:LogReaderView></page:LogReaderView>
+                    <!-- <page:LogReaderView></page:LogReaderView> -->
+                    <page:PlayerViewSimpleView></page:PlayerViewSimpleView>
                 </Grid>
 
                 <page:PlayerControlBarView
