@@ -1,9 +1,23 @@
 ﻿using OpenCvSharp;
+using SidereFlow.Colorful;
+using System.Runtime.InteropServices;
 
-var mat = Cv2.ImRead("./Covers/1.jpg");
+using var mat = Cv2.ImRead("./Covers/1.jpg");
+
+const int analysisWidth = 128;
+using var analysisImage = new Mat();
+Cv2.Resize(mat, analysisImage, new Size(analysisWidth, analysisWidth));
+
+var colorExtractor = new ColorExtractor();
+Marshal.Copy(
+    analysisImage.Data,
+    colorExtractor.Image,
+    0,
+    analysisWidth * analysisWidth * 3);
+colorExtractor.Compute(analysisWidth);
 
 int n = 80;
-int count = 24;
+int count = colorExtractor.Clusters.Length;
 
 // 一列能放几个色块
 int rows = 720 / n;
@@ -35,10 +49,8 @@ for (int i = 0; i < count; i++)
     int x = 720 + col * n;
     int y = row * n;
 
-    var color = new Scalar(
-        Random.Shared.Next(256),
-        Random.Shared.Next(256),
-        Random.Shared.Next(256));
+    var (b, g, r) = colorExtractor.Clusters[i].ToBgr888();
+    var color = new Scalar(b, g, r);
 
     Cv2.Rectangle(
         output,

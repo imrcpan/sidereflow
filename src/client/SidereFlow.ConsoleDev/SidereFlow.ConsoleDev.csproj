@@ -10,6 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\SidereFlow.Colorful\SidereFlow.Colorful.csproj" />
       <ProjectReference Include="..\SidereFlow.Core\SidereFlow.Core.csproj" />
       <ProjectReference Include="..\SidereFlow.Infra\SidereFlow.Infra.csproj" />
       <ProjectReference Include="..\SidereFlow.Media\SidereFlow.Media.csproj" />
