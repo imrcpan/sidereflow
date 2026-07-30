@@ -76,5 +76,7 @@ internal static class ColorSelector
                 darkPreference * 0.1;
         }
         scores.Sort(clusters);
+        scores.Reverse();
+        clusters.Reverse();
     }
 }
