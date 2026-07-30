@@ -24,8 +24,8 @@ public sealed class KMeansTests
         var first = new Cluster[KMeansAlgorithm.ClusterCount];
         var second = new Cluster[KMeansAlgorithm.ClusterCount];
 
-        KMeansAlgorithm.Compute(lab, first);
-        KMeansAlgorithm.Compute(lab, second);
+        Compute(lab, first);
+        Compute(lab, second);
 
         for (var index = 0; index < KMeansAlgorithm.ClusterCount; index++)
         {
@@ -43,7 +43,7 @@ public sealed class KMeansTests
         var lab = CreateRepeatedPixels(pixelCount, 50f, 20f, 30f);
         var clusters = new Cluster[KMeansAlgorithm.ClusterCount];
 
-        KMeansAlgorithm.Compute(lab, clusters);
+        Compute(lab, clusters);
 
         Assert.Equal(pixelCount, clusters[0].Count);
         Assert.Equal(50f, clusters[0].L);
@@ -61,7 +61,7 @@ public sealed class KMeansTests
         FillPixels(lab.AsSpan(pixelsPerColor * 3), 32f, 79f, -108f);
         var clusters = new Cluster[KMeansAlgorithm.ClusterCount];
 
-        KMeansAlgorithm.Compute(lab, clusters);
+        Compute(lab, clusters);
 
         Assert.Equal(pixelsPerColor, clusters[0].Count);
         Assert.Equal(pixelsPerColor, clusters[1].Count);
@@ -87,7 +87,7 @@ public sealed class KMeansTests
             (61f, 1f, 1f));
         var clusters = new Cluster[KMeansAlgorithm.ClusterCount];
 
-        KMeansAlgorithm.Compute(lab, clusters);
+        Compute(lab, clusters);
 
         Assert.Equal(lab.Length / 3, clusters.Sum(cluster => cluster.Count));
         for (var index = 1; index < clusters.Length; index++)
@@ -100,7 +100,7 @@ public sealed class KMeansTests
         var lab = CreateRepeatedPixels(KMeansAlgorithm.ClusterCount, 42f, -3f, 7f);
         var clusters = new Cluster[KMeansAlgorithm.ClusterCount];
 
-        var exception = Record.Exception(() => KMeansAlgorithm.Compute(lab, clusters));
+        var exception = Record.Exception(() => Compute(lab, clusters));
 
         Assert.Null(exception);
         Assert.Equal(KMeansAlgorithm.ClusterCount, clusters.Sum(cluster => cluster.Count));
@@ -110,9 +110,28 @@ public sealed class KMeansTests
     [Fact]
     public void Compute_WithInvalidBuffers_ThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(new float[7], new Cluster[KMeansAlgorithm.ClusterCount]));
-        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(new float[18], new Cluster[KMeansAlgorithm.ClusterCount - 1]));
-        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(new float[15], new Cluster[KMeansAlgorithm.ClusterCount]));
+        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(
+            new float[7],
+            new byte[7],
+            new Cluster[KMeansAlgorithm.ClusterCount]));
+        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(
+            new float[18],
+            new byte[18],
+            new Cluster[KMeansAlgorithm.ClusterCount - 1]));
+        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(
+            new float[15],
+            new byte[15],
+            new Cluster[KMeansAlgorithm.ClusterCount]));
+        Assert.Throws<ArgumentException>(() => KMeansAlgorithm.Compute(
+            new float[18],
+            new byte[5],
+            new Cluster[KMeansAlgorithm.ClusterCount]));
+    }
+
+    private static void Compute(float[] lab, Cluster[] clusters)
+    {
+        var temp = new byte[lab.Length];
+        KMeansAlgorithm.Compute(lab, temp, clusters);
     }
 
     private static float[] CreatePixels(params (float L, float A, float B)[] pixels)

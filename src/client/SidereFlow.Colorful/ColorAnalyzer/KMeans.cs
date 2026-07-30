@@ -1,6 +1,4 @@
-﻿using System.Buffers;
-
-namespace SidereFlow.Colorful.ColorAnalyzer;
+﻿namespace SidereFlow.Colorful.ColorAnalyzer;
 
 public struct Cluster
 {
@@ -15,9 +13,8 @@ public static class KMeans
     public const int ClusterCount = 6;
     private const int ComponentCount = 3;
     private const int MaxIterations = 10;
-    private const int StackLabelLimit = 16 * 1024;
 
-    public static void Compute(Span<float> lab, Span<Cluster> outBuffer)
+    public static void Compute(Span<float> lab, Span<byte> temp, Span<Cluster> outBuffer)
     {
         if (lab.Length % ComponentCount != 0)
             throw new ArgumentException("KMeans incoming data length must be a multiple of 3.", nameof(lab));
@@ -27,37 +24,27 @@ public static class KMeans
         var pixelCount = lab.Length / ComponentCount;
         if (pixelCount < ClusterCount)
             throw new ArgumentException($"KMeans requires at least {ClusterCount} pixels.", nameof(lab));
+        if (temp.Length < pixelCount)
+            throw new ArgumentException("KMeans temporary buffer must contain at least one byte per pixel.", nameof(temp));
 
         Initialize(lab, outBuffer, pixelCount);
 
-        byte[]? rentedLabels = null;
-        Span<byte> labels = pixelCount <= StackLabelLimit
-            ? stackalloc byte[pixelCount]
-            : (rentedLabels = ArrayPool<byte>.Shared.Rent(pixelCount));
-        labels = labels[..pixelCount];
+        var labels = temp[..pixelCount];
         labels.Fill(byte.MaxValue);
 
-        try
+        Span<Cluster> clusterSums = stackalloc Cluster[ClusterCount];
+
+        for (var iteration = 0; iteration < MaxIterations; iteration++)
         {
-            Span<Cluster> clusterSums = stackalloc Cluster[ClusterCount];
+            clusterSums.Clear();
+            var changed = Assign(lab, outBuffer, labels, clusterSums, pixelCount);
+            Update(outBuffer, clusterSums);
 
-            for (var iteration = 0; iteration < MaxIterations; iteration++)
-            {
-                clusterSums.Clear();
-                var changed = Assign(lab, outBuffer, labels, clusterSums, pixelCount);
-                Update(outBuffer, clusterSums);
-
-                if (changed == 0)
-                    break;
-            }
-
-            SortByCount(outBuffer);
+            if (changed == 0)
+                break;
         }
-        finally
-        {
-            if (rentedLabels is not null)
-                ArrayPool<byte>.Shared.Return(rentedLabels);
-        }
+
+        SortByCount(outBuffer);
     }
 
     private static void Initialize(ReadOnlySpan<float> lab, Span<Cluster> clusters, int pixelCount)
