@@ -11,17 +11,16 @@ public struct Cluster
 public static class KMeans
 {
     public const int ClusterCount = 6;
-    private const int ComponentCount = 3;
     private const int MaxIterations = 10;
 
     public static void Compute(Span<float> lab, Span<byte> temp, Span<Cluster> outBuffer)
     {
-        if (lab.Length % ComponentCount != 0)
+        if (lab.Length % 3 != 0)
             throw new ArgumentException("KMeans incoming data length must be a multiple of 3.", nameof(lab));
         if (outBuffer.Length != ClusterCount)
             throw new ArgumentException($"KMeans clusters out buffer length must be {ClusterCount}.", nameof(outBuffer));
 
-        var pixelCount = lab.Length / ComponentCount;
+        var pixelCount = lab.Length / 3;
         if (pixelCount < ClusterCount)
             throw new ArgumentException($"KMeans requires at least {ClusterCount} pixels.", nameof(lab));
         if (temp.Length < pixelCount)
@@ -53,7 +52,7 @@ public static class KMeans
 
         for (var clusterIndex = 0; clusterIndex < ClusterCount; clusterIndex++)
         {
-            var componentIndex = clusterIndex * step * ComponentCount;
+            var componentIndex = clusterIndex * step * 3;
             clusters[clusterIndex] = new Cluster
             {
                 L = lab[componentIndex],
@@ -75,7 +74,7 @@ public static class KMeans
 
         for (var pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++)
         {
-            var componentIndex = pixelIndex * ComponentCount;
+            var componentIndex = pixelIndex * 3;
             var l = lab[componentIndex];
             var a = lab[componentIndex + 1];
             var b = lab[componentIndex + 2];
