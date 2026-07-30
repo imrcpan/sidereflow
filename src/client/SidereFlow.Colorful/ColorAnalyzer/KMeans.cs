@@ -1,14 +1,6 @@
 ﻿namespace SidereFlow.Colorful.ColorAnalyzer;
 
-public struct Cluster
-{
-    public float L;
-    public float A;
-    public float B;
-    public int Count;
-}
-
-public static class KMeans
+internal static class KMeans
 {
     public const int ClusterCount = 6;
     private const int MaxIterations = 10;
@@ -16,37 +8,34 @@ public static class KMeans
     public static void Compute(Span<float> lab, Span<byte> temp, Span<Cluster> outBuffer)
     {
         if (lab.Length % 3 != 0)
-            throw new ArgumentException("KMeans incoming data length must be a multiple of 3.", nameof(lab));
+            throw new ArgumentException("KMeans incoming data length must be a multiple of 3.");
         if (outBuffer.Length != ClusterCount)
-            throw new ArgumentException($"KMeans clusters out buffer length must be {ClusterCount}.", nameof(outBuffer));
+            throw new ArgumentException($"KMeans clusters out buffer length must be {ClusterCount}.");
 
         var pixelCount = lab.Length / 3;
         if (pixelCount < ClusterCount)
-            throw new ArgumentException($"KMeans requires at least {ClusterCount} pixels.", nameof(lab));
+            throw new ArgumentException($"KMeans requires at least {ClusterCount} pixels.");
         if (temp.Length < pixelCount)
-            throw new ArgumentException("KMeans temporary buffer must contain at least one byte per pixel.", nameof(temp));
+            throw new ArgumentException("KMeans temporary buffer must contain at least one byte per pixel.");
 
-        Initialize(lab, outBuffer, pixelCount);
+        Init(lab, outBuffer, pixelCount);
 
-        var labels = temp[..pixelCount];
+        var labels = temp.Slice(0, pixelCount);
         labels.Fill(byte.MaxValue);
 
-        Span<Cluster> clusterSums = stackalloc Cluster[ClusterCount];
+        Span<Cluster> sumBuffer = stackalloc Cluster[ClusterCount];
 
         for (var iteration = 0; iteration < MaxIterations; iteration++)
         {
-            clusterSums.Clear();
-            var changed = Assign(lab, outBuffer, labels, clusterSums, pixelCount);
-            Update(outBuffer, clusterSums);
-
+            sumBuffer.Clear();
+            var changed = Assign(lab, outBuffer, labels, sumBuffer, pixelCount);
             if (changed == 0)
                 break;
+            Update(outBuffer, sumBuffer);
         }
-
-        SortByCount(outBuffer);
     }
 
-    private static void Initialize(ReadOnlySpan<float> lab, Span<Cluster> clusters, int pixelCount)
+    private static void Init(ReadOnlySpan<float> lab, Span<Cluster> clusters, int pixelCount)
     {
         var step = pixelCount / ClusterCount;
 
@@ -67,7 +56,7 @@ public static class KMeans
         ReadOnlySpan<float> lab,
         ReadOnlySpan<Cluster> clusters,
         Span<byte> labels,
-        Span<Cluster> clusterSums,
+        Span<Cluster> clusterSumBuffer,
         int pixelCount)
     {
         var changed = 0;
@@ -86,10 +75,10 @@ public static class KMeans
                 changed++;
             }
 
-            clusterSums[clusterIndex].L += l;
-            clusterSums[clusterIndex].A += a;
-            clusterSums[clusterIndex].B += b;
-            clusterSums[clusterIndex].Count++;
+            clusterSumBuffer[clusterIndex].L += l;
+            clusterSumBuffer[clusterIndex].A += a;
+            clusterSumBuffer[clusterIndex].B += b;
+            clusterSumBuffer[clusterIndex].Count++;
         }
 
         return changed;
@@ -136,22 +125,4 @@ public static class KMeans
             clusters[clusterIndex].Count = clusterSum.Count;
         }
     }
-
-    private static void SortByCount(Span<Cluster> clusters)
-    {
-        for (var index = 1; index < ClusterCount; index++)
-        {
-            var cluster = clusters[index];
-            var insertionIndex = index;
-
-            while (insertionIndex > 0 && clusters[insertionIndex - 1].Count < cluster.Count)
-            {
-                clusters[insertionIndex] = clusters[insertionIndex - 1];
-                insertionIndex--;
-            }
-
-            clusters[insertionIndex] = cluster;
-        }
-    }
-
 }

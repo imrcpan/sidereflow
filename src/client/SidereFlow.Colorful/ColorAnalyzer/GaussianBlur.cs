@@ -1,14 +1,13 @@
 ﻿namespace SidereFlow.Colorful.ColorAnalyzer;
 
-public static class GaussianBlur
+internal static class GaussianBlur
 {
     public static void Compute(byte[] bgr, byte[] temp, int width)
     {
-        var height = bgr.Length / (width * 3);
-        BoxBlurHorizontal(bgr, temp, width, height, 1);
-        BoxBlurVertical(temp, bgr, width, height, 1);
-        BoxBlurHorizontal(bgr, temp, width, height, 1);
-        BoxBlurVertical(temp, bgr, width, height, 1);
+        BoxBlurHorizontal(bgr, temp, width, width, 1);
+        BoxBlurVertical(temp, bgr, width, width, 1);
+        BoxBlurHorizontal(bgr, temp, width, width, 1);
+        BoxBlurVertical(temp, bgr, width, width, 1);
     }
 
     private static void BoxBlurHorizontal(
