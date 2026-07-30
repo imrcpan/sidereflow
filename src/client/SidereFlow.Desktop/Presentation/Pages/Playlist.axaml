@@ -16,17 +16,17 @@
 
         <Grid Grid.Row="0">
             <TextBlock
-                Text="Playlist"
+                Text="{Binding I18nPlaylist}"
                 IsVisible="{Binding !OnSearch}"
                 FontSize="16"
                 Padding="12,8,8,8"
-                FontWeight="Bold" />
+                FontWeight="Medium" />
             <TextBlock
-                Text="Search Result"
+                Text="{Binding I18nSearchResult}"
                 IsVisible="{Binding OnSearch}"
                 FontSize="16"
                 Padding="12,8,8,8"
-                FontWeight="Bold" />
+                FontWeight="Medium" />
         </Grid>
 
         <Grid Grid.Row="1"
@@ -132,6 +132,7 @@
                         Text="{Binding SearchInput, Mode=TwoWay}"
                         Height="24"
                         Padding="36,0,8,0"
+                        CornerRadius="6"
                         Background="#2a2a2a"
                         BorderThickness="0"
                         Foreground="#ebebeb"

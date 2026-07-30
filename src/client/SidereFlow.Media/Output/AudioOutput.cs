@@ -32,7 +32,7 @@ internal class AudioOutput : IDisposable
     public bool IsEndOfStream => core.IsEndOfStream;
     public bool HasBufferedAudio => core.HasBufferedAudio;
 
-    private Task? taskPullAudio = null;
+    private Thread? threadPullAudio = null;
     private readonly CancellationTokenSource cts = new();
 
     public AudioOutput(
@@ -41,19 +41,32 @@ internal class AudioOutput : IDisposable
         Logger logger)
     {
         this.logger = logger;
-        core = new AudioOutputCore(desiredFormat, options);
+        core = new AudioOutputCore(desiredFormat, options, logger);
         bytesPerMs = OutputFormat.BytesPerMs;
     }
 
-    public void SetPcmProvider(IPcmProvider provider) => core.SetPcmProvider(provider);
+    public void SetEffectSource(AudioEffects effects)
+        => core.SetEffectSource(effects);
+
+    public void SetVolumeScaling(double value)
+        => core.SetVolumeScaling(value);
 
     public void Start()
     {
         ThrowIfDisposed();
         ThrowIfStopped();
 
-        if (taskPullAudio == null)
-            taskPullAudio = Task.Run(TaskPullAudio);
+        if (threadPullAudio == null)
+        {
+            {
+                threadPullAudio = new Thread(ThreadPullAudio)
+                {
+                    IsBackground = true,
+                    Priority = ThreadPriority.AboveNormal
+                };
+            }
+            threadPullAudio.Start();
+        }
 
         if (state == AudioOutputState.Playing)
             return;
@@ -86,7 +99,7 @@ internal class AudioOutput : IDisposable
     private volatile bool pullingRequirePause = false;
     private volatile bool pullingAlreadyPaused = false;
 
-    private async Task TaskPullAudio()
+    private void ThreadPullAudio()
     {
         try
         {
@@ -105,7 +118,7 @@ internal class AudioOutput : IDisposable
                     if (!core.FillOutputBuffer())
                         break;
                 }
-                await Task.Delay(20, lifetimeToken);
+                Thread.Sleep(10);
             }
         }
         catch (OperationCanceledException)
@@ -166,8 +179,8 @@ internal class AudioOutput : IDisposable
             return;
         state = AudioOutputState.Disposed;
 
-        taskPullAudio?.Wait();
-        taskPullAudio = null;
+        threadPullAudio?.Join();
+        threadPullAudio = null;
         core.Dispose();
 
         GC.SuppressFinalize(this);

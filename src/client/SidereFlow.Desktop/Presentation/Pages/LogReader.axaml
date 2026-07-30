@@ -10,18 +10,13 @@
         <page:LogReaderViewModel />
     </Design.DataContext>
 
-    <Grid RowDefinitions="*,Auto">
-        <ScrollViewer Grid.Row="0"
-                      Padding="16, 8, 16, 24">
-            <SelectableTextBlock Text="{Binding LogContent}"
-                                 TextWrapping="Wrap"
-                                 FontFamily="/Assets/Fonts/CascadiaMono.ttf#Cascadia Mono, /Assets/Fonts/HarmonyOS_Sans_SC.ttf#HarmonyOS Sans SC"
-                                 FontSize="15"
-                                 LineHeight="20" />
-        </ScrollViewer>
-        <Border Grid.Row="1"
-                Height="{Binding BottomHeight}">
-        </Border>
-    </Grid>
+    <ScrollViewer Padding="16, 8, 16, 24">
+        <SelectableTextBlock
+            Text="{Binding LogContent}"
+            TextWrapping="Wrap"
+            FontFamily="/Assets/Fonts/CascadiaMono.ttf#Cascadia Mono, /Assets/Fonts/HarmonyOS_Sans_SC.ttf#HarmonyOS Sans SC"
+            FontSize="15"
+            LineHeight="20" />
+    </ScrollViewer>
 
 </UserControl>

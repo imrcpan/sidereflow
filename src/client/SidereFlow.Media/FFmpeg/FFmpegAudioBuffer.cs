@@ -41,7 +41,7 @@ internal sealed unsafe class FFmpegAudioBuffer : IDisposable
     public byte[] CopyToManaged(int sampleCount)
     {
         if (sampleCount <= 0)
-            return Array.Empty<byte>();
+            return [];
 
         var bufferSize = GetBufferSize(sampleCount);
         var managedBuffer = new byte[bufferSize];

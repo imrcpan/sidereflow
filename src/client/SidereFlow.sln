@@ -16,6 +16,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Core", "SidereFl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.ConsoleDev", "SidereFlow.ConsoleDev\SidereFlow.ConsoleDev.csproj", "{5CADC560-29ED-46A8-BB38-6664FEBAA192}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Effects", "SidereFlow.Effects\SidereFlow.Effects.csproj", "{F2901818-725F-4F97-81E3-EF8DC531C03A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Colorful", "SidereFlow.Colorful\SidereFlow.Colorful.csproj", "{2160632E-37FE-429E-A830-1FA4A2952471}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -122,6 +126,30 @@ Global
 		{5CADC560-29ED-46A8-BB38-6664FEBAA192}.Release|x64.Build.0 = Release|Any CPU
 		{5CADC560-29ED-46A8-BB38-6664FEBAA192}.Release|x86.ActiveCfg = Release|Any CPU
 		{5CADC560-29ED-46A8-BB38-6664FEBAA192}.Release|x86.Build.0 = Release|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Debug|x64.Build.0 = Debug|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Debug|x86.Build.0 = Debug|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Release|x64.ActiveCfg = Release|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Release|x64.Build.0 = Release|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Release|x86.ActiveCfg = Release|Any CPU
+		{F2901818-725F-4F97-81E3-EF8DC531C03A}.Release|x86.Build.0 = Release|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Debug|x64.Build.0 = Debug|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Debug|x86.Build.0 = Debug|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Release|x64.ActiveCfg = Release|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Release|x64.Build.0 = Release|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Release|x86.ActiveCfg = Release|Any CPU
+		{2160632E-37FE-429E-A830-1FA4A2952471}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

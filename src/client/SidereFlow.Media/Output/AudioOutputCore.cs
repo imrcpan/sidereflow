@@ -1,30 +1,40 @@
+using System.Runtime.InteropServices;
 using SDL2;
+using SidereFlow.Infra.Logging;
+using SidereFlow.Infra.Performance;
 using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Media.Output;
 
 internal class AudioOutputCore : IDisposable
 {
-    private IPcmProvider? pcmProvider;
+    private AudioEffects? effect;
     private readonly uint deviceId;
     private readonly PcmFormat outputPcmFormat;
     private readonly int bufferSizeBytes;
     private readonly byte[] pullBuffer;
-    private readonly AudioBuffer outputBuffer;
+    private readonly AudioOutputBuffer outputBuffer;
+    private readonly Logger logger;
 
     private SDL.SDL_AudioCallback? onAudioCallback;
 
     private bool disposed;
 
-    public void SetPcmProvider(IPcmProvider provider)
+    public void SetEffectSource(AudioEffects source)
     {
-        pcmProvider = provider;
+        effect = source;
     }
 
-    public AudioOutputCore(PcmFormat desiredFormat, AudioOutputOptions options)
+    public void SetVolumeScaling(double value)
+    {
+        outputBuffer.ScalingFactor = value;
+    }
+
+    public AudioOutputCore(PcmFormat desiredFormat, AudioOutputOptions options, Logger logger)
     {
         try
         {
+            this.logger = logger;
             onAudioCallback = OnAudioCallback;
             var providerSpec = new SDL.SDL_AudioSpec
             {
@@ -51,7 +61,7 @@ internal class AudioOutputCore : IDisposable
             var fullPrefetchBytes = checked((int)(outputPcmFormat.BlockAlign * fullPrefetchBlockNum));
             bufferSizeBytes = ThrowIfNotAligned(nameof(bufferSizeBytes), fullPrefetchBytes);
 
-            outputBuffer = new AudioBuffer(bufferSizeBytes);
+            outputBuffer = new AudioOutputBuffer(bufferSizeBytes, outputPcmFormat, logger);
             pullBuffer = new byte[bufferSizeBytes];
         }
         catch
@@ -63,7 +73,7 @@ internal class AudioOutputCore : IDisposable
     }
 
     public PcmFormat OutputPcmFormat => outputPcmFormat;
-    public bool IsEndOfStream => pcmProvider?.IsEndOfStream ?? false;
+    public bool IsEndOfStream => effect?.IsEndOfStream ?? false;
     public bool HasBufferedAudio => outputBuffer.HasData;
     public bool Disposed => disposed;
 
@@ -92,33 +102,33 @@ internal class AudioOutputCore : IDisposable
     // Return false only if absolutely no data in both provider and output buffer.
     public bool FillOutputBuffer()
     {
-        if (pcmProvider == null)
+        if (effect == null)
             return true;
 
         if (outputBuffer.Length >= bufferSizeBytes)
             return true;
 
-        if (pcmProvider.IsEndOfStream)
+        if (effect.IsEndOfStream)
             return outputBuffer.HasData;
 
         var bufferRemainSpace = bufferSizeBytes - outputBuffer.Length;
         var maxCanPullBytes = bufferRemainSpace - bufferRemainSpace % outputPcmFormat.BlockAlign;
         ThrowIfNotAligned(nameof(maxCanPullBytes), maxCanPullBytes);
 
-        var bytesPull = pcmProvider.Read(pullBuffer.AsSpan(0, maxCanPullBytes));
+        var bytesPull = effect.ReadAligned(pullBuffer.AsSpan(0, maxCanPullBytes));
         if (bytesPull > 0)
-            outputBuffer.Append(pullBuffer, 0, bytesPull);
+            outputBuffer.AppendAligned(pullBuffer, bytesPull);
 
-        return !pcmProvider.IsEndOfStream || outputBuffer.HasData;
+        return !effect.IsEndOfStream || outputBuffer.HasData;
     }
 
     public void Dispose()
     {
         if (disposed)
             return;
+        disposed = true;
         SDL.SDL_PauseAudioDevice(deviceId, 1);
         SDL.SDL_CloseAudioDevice(deviceId);
-        disposed = true;
         GC.SuppressFinalize(this);
     }
 
@@ -141,12 +151,17 @@ internal class AudioOutputCore : IDisposable
         bytesCommit = 0;
     }
 
+    private readonly PerfItem perf = PerfMeasurer.Get(
+        "SidereFlow.Media.Output.OnAudioCallback");
+
     // Key: Through system device-initiated callback,
     // fill data stream into the system-provided unmanaged heap.
     private void OnAudioCallback(IntPtr userdata, IntPtr stream, int len)
     {
         if (len <= 0)
             return;
-        bytesCommit += (ulong)outputBuffer.FillStream(stream, len);
+        perf.Start();
+        bytesCommit += (ulong)outputBuffer.OnDeviceCallback(stream, len);
+        perf.End();
     }
 }

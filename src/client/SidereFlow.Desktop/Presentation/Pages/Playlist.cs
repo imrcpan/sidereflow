@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SidereFlow.Core.Playlist;
+using SidereFlow.Desktop.Localization;
 using SidereFlow.Desktop.Presentation.Base;
 using SidereFlow.Desktop.Presentation.Types;
 using SidereFlow.Desktop.Store;
@@ -65,4 +66,10 @@ public partial class PlaylistViewModel : ViewModelBase
             .Select(x => new SourceItemDisplay(x))
             .ToArray();
     }
+
+    public string I18nPlaylist { get; } = Service.Instance.I18n.Get(
+        I18n.Playlist);
+
+    public string I18nSearchResult { get; } = Service.Instance.I18n.Get(
+        I18n.Playlist_SearchResult);
 }

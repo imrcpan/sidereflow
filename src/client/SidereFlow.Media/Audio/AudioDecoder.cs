@@ -10,7 +10,6 @@ internal class AudioDecoder(
     int outputSampleRate = 48000,
     int outputChannels = 2,
     AVSampleFormat outputSampleFormat = AVSampleFormat.AV_SAMPLE_FMT_S16)
-    : IPcmProvider
 {
     private readonly AudioDecoderCore core = new(
         filepath,

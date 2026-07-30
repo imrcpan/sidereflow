@@ -1,0 +1,19 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:vm="using:SidereFlow.Desktop.Presentation.Pages"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.SpectrumViewer"
+             x:DataType="vm:SpectrumViewerViewModel">
+    <Design.DataContext>
+        <vm:SpectrumViewerViewModel />
+    </Design.DataContext>
+
+    <Viewbox Stretch="Uniform">
+        <vm:SpectrumRender
+            Width="1024"
+            Height="1024" />
+    </Viewbox>
+
+</UserControl>

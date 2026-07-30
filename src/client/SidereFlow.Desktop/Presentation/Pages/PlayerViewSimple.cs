@@ -15,13 +15,32 @@ namespace SidereFlow.Desktop.Presentation.Pages;
 
 public partial class PlayerViewSimpleView : UserControl
 {
+    private readonly PlayerViewSimpleViewModel model;
+
     public PlayerViewSimpleView()
     {
         InitializeComponent();
-        var model = new PlayerViewSimpleViewModel();
+        model = new PlayerViewSimpleViewModel();
         DataContext = model;
         Service.Instance.Event.WinMainResizeCallbacks
-            [nameof(PlayerViewSimpleView)] = model.OnWinResize;
+            [nameof(PlayerViewSimpleView)] = model.UpdateSize;
+        model.UpdateSize();
+    }
+
+    protected override void OnAttachedToVisualTree(
+        VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Service.Instance.Event.ChosenMediaCoverUpdateCallbacks
+            [nameof(PlayerViewSimpleView)] = model.UpdateSize;
+    }
+
+    protected override void OnDetachedFromVisualTree(
+        VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Service.Instance.Event.ChosenMediaCoverUpdateCallbacks
+            [nameof(PlayerViewSimpleView)] = null;
     }
 }
 
@@ -29,11 +48,11 @@ public partial class PlayerViewSimpleViewModel : ViewModelBase
 {
     public static StateStore StateStore { get; } = Service.Instance.StateStore;
 
-    [ObservableProperty] private double imgSize = 128;
+    [ObservableProperty] private int imgSize = 32;
     private static int BottomHeight => PlayerControlBarViewModel.TotalHeight;
     public Thickness PaddingForBottom { get; } = new(0, 0, 0, BottomHeight);
 
-    public void Init()
+    public void UpdateSize()
     {
         var size = Win.Main.GetSize();
         if (size == null)
@@ -45,8 +64,10 @@ public partial class PlayerViewSimpleViewModel : ViewModelBase
     {
         if (StateStore.PagePlaylistRequireShown)
             width -= PlaylistViewModel.DefaultWidth;
-        var imgMaxWidth = width / 4;
-        var imgMaxHeight = height * 2 / 3;
-        ImgSize = Math.Min(imgMaxWidth, imgMaxHeight);
+        var imgMaxWidth = (int)(width / 4);
+        var imgMaxHeight = (int)(height * 2 / 3);
+        var newSize = Math.Min(imgMaxWidth, imgMaxHeight);
+        if (ImgSize != newSize)
+            ImgSize = newSize;
     }
 }

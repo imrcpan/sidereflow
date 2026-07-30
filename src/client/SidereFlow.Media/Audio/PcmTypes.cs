@@ -35,11 +35,17 @@ public enum PcmSampleFormat
 
 public interface IPcmProvider : IDisposable
 {
-    PcmFormat PcmOutputFormat { get; }
+    public PcmFormat PcmOutputFormat { get; }
 
-    bool IsEndOfStream { get; }
+    public bool IsEndOfStream { get; }
 
-    int Read(Span<byte> dest);
+    public int Read(Span<byte> dest);
 
     public void Seek(TimeSpan time);
+}
+
+public interface IPcmProcessor : IPcmProvider
+{
+    public void SetPcmSource(IPcmProvider source);
+    public bool Enable { get; set; }
 }

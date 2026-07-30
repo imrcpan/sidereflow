@@ -10,59 +10,62 @@ namespace SidereFlow.Desktop.Presentation.Pages;
 public partial class LogReaderView : UserControl
 {
     private readonly LogReaderViewModel model;
-    private Task? refreshTask;
-    private CancellationTokenSource? cts;
 
     public LogReaderView()
     {
         InitializeComponent();
         model = new LogReaderViewModel();
         DataContext = model;
-
-        AttachedToVisualTree += OnAttachedToVisualTree;
-        DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
-    private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        if (refreshTask != null)
-            RefreshLoopTaskRelease();
-        cts = new CancellationTokenSource();
-        refreshTask = RefreshLoop(cts.Token);
-    }
+        base.OnPropertyChanged(change);
 
-    private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
-    {
-        RefreshLoopTaskRelease();
-    }
-
-    private void RefreshLoopTaskRelease()
-    {
-        if (refreshTask == null)
-            return;
-        cts?.Cancel();
-        refreshTask = null;
-        cts = null;
-    }
-
-    private async Task RefreshLoop(CancellationToken token)
-    {
-        while (true)
+        if (change.Property == IsVisibleProperty)
         {
-            if (token.IsCancellationRequested)
-                break;
-            model.Refresh();
-            await Task.Delay(500, token);
+            var visible = change.NewValue is true;
+            if (visible)
+                model.UpdateTaskAdd();
+            else
+                model.UpdateTaskRemove();
         }
+    }
+
+    protected override void OnAttachedToVisualTree(
+        VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (IsVisible)
+            model.UpdateTaskAdd();
+        else
+            model.UpdateTaskRemove();
+    }
+
+    protected override void OnDetachedFromVisualTree(
+        VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        model.UpdateTaskRemove();
     }
 }
 
 public partial class LogReaderViewModel : ViewModelBase
 {
     [ObservableProperty] private string logContent = string.Empty;
-    public int BottomHeight { get; } = PlayerControlBarViewModel.TotalHeight + 18;
 
-    public void Refresh()
+    public void UpdateTaskAdd()
+    {
+        Service.Instance.Event.Interval300msCallbacks["LogReaderView.Update"] = Update;
+    }
+
+    public void UpdateTaskRemove()
+    {
+        Service.Instance.Event.Interval300msCallbacks["LogReaderView.Update"] = null;
+    }
+
+    
+    public void Update()
     {
         LogContent = Service.Instance.Logger.ReadLog();
     }

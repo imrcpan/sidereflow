@@ -54,7 +54,10 @@ public partial class WinLyricsViewModel : ViewModelBase
 
     public void OnWinClose()
     {
-        Service.Instance.Event.ToggleShowLyrics();
+        if (Win.Main.IsClose || !Win.Main.IsShow)
+            Win.CloseAll();
+        else
+            Win.Lyrics.Hide();
     }
 
     public void OpenMainPage()

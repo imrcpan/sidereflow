@@ -1,0 +1,20 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.SettingsView"
+             x:DataType="page:SettingsViewModel">
+    <Design.DataContext>
+        <page:SettingsViewModel />
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="Auto,*">
+        <Grid Column="0">
+        </Grid>
+        <Grid Column="1">
+        </Grid>
+    </Grid>
+
+</UserControl>

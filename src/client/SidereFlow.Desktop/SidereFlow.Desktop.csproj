@@ -1,17 +1,26 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
+        <AssemblyName>sidereflow</AssemblyName>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
         <LangVersion>14</LangVersion>
         <Nullable>enable</Nullable>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <PublishAot>true</PublishAot>
+        <PublishTrimmed>true</PublishTrimmed>
+        <PublishSingleFile>true</PublishSingleFile>
+        <TrimMode>full</TrimMode>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+        <StripSymbols>true</StripSymbols>
     </PropertyGroup>
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\**"/>
-        <Folder Include="Assets\Icons\" />
-        <Folder Include="Event\" />
+        <Folder Include="Assets\Icons\"/>
+        <Folder Include="Event\"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -23,46 +32,42 @@
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
         </PackageReference>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.1"/>
-        <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13" />
-        <PackageReference Include="TagLibSharp" Version="2.3.0" />
+        <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13"/>
+        <PackageReference Include="TagLibSharp" Version="2.3.0"/>
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\SidereFlow.Core\SidereFlow.Core.csproj" />
-      <ProjectReference Include="..\SidereFlow.Infra\SidereFlow.Infra.csproj" />
+        <ProjectReference Include="..\SidereFlow.Core\SidereFlow.Core.csproj"/>
+        <ProjectReference Include="..\SidereFlow.Infra\SidereFlow.Infra.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="Views\Pages\PagePlayerView.axaml.cs">
-        <DependentUpon>PagePlayerView.axaml</DependentUpon>
-      </Compile>
-      <Compile Update="Presentation\Base\EmptyView.axaml.cs">
-        <DependentUpon>EmptyView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Presentation\Pages\PreferencesView.axaml.cs">
-        <DependentUpon>PreferencesView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Presentation\Pages\PlaylistView.axaml.cs">
-        <DependentUpon>PlaylistView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Presentation\Pages\PlayerCtlBarView.axaml.cs">
-        <DependentUpon>PlayBarView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Presentation\Pages\PlayerView.axaml.cs">
-        <DependentUpon>PlayerView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
+        <Compile Update="Views\Pages\PagePlayerView.axaml.cs">
+            <DependentUpon>PagePlayerView.axaml</DependentUpon>
+        </Compile>
+        <Compile Update="Presentation\Pages\PreferencesView.axaml.cs">
+            <DependentUpon>PreferencesView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Presentation\Pages\PlaylistView.axaml.cs">
+            <DependentUpon>PlaylistView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Presentation\Pages\PlayerCtlBarView.axaml.cs">
+            <DependentUpon>PlayBarView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Presentation\Pages\PlayerView.axaml.cs">
+            <DependentUpon>PlayerView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <ItemGroup>
-      <AdditionalFiles Include="Presentation\EmptyView.axaml" />
-      <AdditionalFiles Include="Presentation\Pages\PlayBarView.axaml" />
-      <AdditionalFiles Include="Presentation\Pages\PlayerView.axaml" />
-      <AdditionalFiles Include="Presentation\Pages\PlaylistView.axaml" />
-      <AdditionalFiles Include="Presentation\Pages\PreferencesView.axaml" />
+        <AdditionalFiles Include="Presentation\EmptyView.axaml"/>
+        <AdditionalFiles Include="Presentation\Pages\PlayBarView.axaml"/>
+        <AdditionalFiles Include="Presentation\Pages\PlayerView.axaml"/>
+        <AdditionalFiles Include="Presentation\Pages\PlaylistView.axaml"/>
+        <AdditionalFiles Include="Presentation\Pages\PreferencesView.axaml"/>
     </ItemGroup>
 </Project>

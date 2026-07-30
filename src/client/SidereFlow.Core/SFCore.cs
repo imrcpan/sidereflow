@@ -1,4 +1,5 @@
 ﻿using SidereFlow.Core.Playlist;
+using SidereFlow.Effects;
 using SidereFlow.Infra.Logging;
 using SidereFlow.Media.Audio;
 using SidereFlow.Media.Output;
@@ -69,6 +70,7 @@ public class SFCore(Logger logger)
     public PlaylistSearch PlaylistSearch { get; } = new(logger);
 
     private AudioPlayer? audioPlayer = null;
+    public EffectManager? AudioEffectManager => audioPlayer?.EffectManager;
     private ReaderWriterLockSlim audioPlayerLock = new();
 
     public void SetAudioPlayer(
@@ -244,7 +246,16 @@ public class SFCore(Logger logger)
 
     public void SetAudioEndCallback(Action callback)
     {
+        audioPlayerLock.EnterReadLock();
         audioEndCallback = callback;
         audioPlayer?.OnAudioEnd = callback;
+        audioPlayerLock.ExitReadLock();
+    }
+
+    public void SetVolumeScaling(double value)
+    {
+        audioPlayerLock.EnterReadLock();
+        audioPlayer?.SetVolumeScaling(value);
+        audioPlayerLock.ExitReadLock();
     }
 }

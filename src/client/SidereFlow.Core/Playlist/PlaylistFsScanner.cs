@@ -117,14 +117,14 @@ internal class PlaylistFsScanner(Logger logger)
                 author: string.Empty,
                 album: string.Empty);
         }
-        if (extension is "flac" or "mp3" or "ogg" or "aac" or "wav" or "m4a" or "wma")
+        if (AudioFileInfo.IsExtensionAudio(extension))
         {
             var title = string.Empty;
             var author = string.Empty;
             var album = string.Empty;
             try
             {
-                var file = TagLib.File.Create(pathSource);
+                var file = AudioFileInfo.LoadAudioFile(pathSource, extension);
                 title = file.Tag.Title ?? string.Empty;
                 author = file.Tag.FirstPerformer ?? string.Empty;
                 album = file.Tag.Album ?? string.Empty;

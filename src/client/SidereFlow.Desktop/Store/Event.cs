@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using SidereFlow.Core;
 using SidereFlow.Desktop.Presentation.Pages;
 using SidereFlow.Desktop.Presentation.Types;
@@ -28,6 +30,7 @@ public class Event(
             CancellationToken.None,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default);
+        Task.Run(Loop300msCallbacks);
     }
 
     public void BackendAudioEndCallback()
@@ -67,11 +70,10 @@ public class Event(
 
     public void ToggleShowLyrics()
     {
-        stateStore.WinLyricsRequireShown = !stateStore.WinLyricsRequireShown;
-        if (stateStore.WinLyricsRequireShown)
-            Win.Lyrics.Open();
+        if (Win.Lyrics.IsShow)
+            Win.Lyrics.Hide();
         else
-            Win.Lyrics.Close();
+            Win.Lyrics.Open();
     }
 
     public void ScanChosenPlaylist()
@@ -104,6 +106,8 @@ public class Event(
         }
     }
 
+    public ConcurrentDictionary<string, Action?> ChosenMediaCoverUpdateCallbacks { get; } = [];
+
     public void SwitchPlaying(SourceItemDisplay? item)
     {
         if (item == null)
@@ -127,6 +131,19 @@ public class Event(
         var audioAbsPath = Path.Combine(
             playlistStore.ChosenPlaylistTree.FullPath,
             item.SourceItem.RelativePath);
+        stateStore.ChosenMediaTitleText = item.SourceItem.Title;
+        stateStore.ChosenMediaAuthorText =
+            string.IsNullOrWhiteSpace(item.SourceItem.Author)
+                ? "Unknown"
+                : item.SourceItem.Author;
+        stateStore.ChosenMediaShowTitle = !string.IsNullOrWhiteSpace(item.SourceItem.Title);
+        LoadAudioCover(audioAbsPath);
+        SetRandomCover();
+        TryInvokeCallbacks(nameof(ChosenMediaCoverUpdateCallbacks), ChosenMediaCoverUpdateCallbacks);
+    }
+
+    private void LoadAudioCover(string audioAbsPath)
+    {
         if (core.TryReadCover(audioAbsPath, out var cover))
         {
             try
@@ -150,7 +167,33 @@ public class Event(
         }
     }
 
-    public Dictionary<string, Action?> PlayProgressUpdateCallbacks = [];
+    private void SetRandomCover()
+    {
+        var old = stateStore.RandomCover;
+        if (stateStore.ChosenMediaCoverExist)
+        {
+            stateStore.RandomCover = null;
+            old?.Dispose();
+            return;
+        }
+        stateStore.RandomCover = new Bitmap(
+            AssetLoader.Open(new Uri(GetRandomCoverPath())));
+        old?.Dispose();
+    }
+
+    private string GetRandomCoverPath()
+    {
+        while (true)
+        {
+            var n = Random.Shared.Next(1, 10);
+            if (n == stateStore.RandomCoverLastId)
+                continue;
+            stateStore.RandomCoverLastId = n;
+            return $"avares://sidereflow/Assets/Covers/{n}.jpg";
+        }
+    }
+
+    public ConcurrentDictionary<string, Action?> PlayProgressUpdateCallbacks { get; } = [];
 
     private async Task ListenPlayProgress()
     {
@@ -178,18 +221,7 @@ public class Event(
                     stateStore.PlayerProgressPercent =
                         current.TotalMilliseconds / total.TotalMilliseconds;
                 }
-                foreach (var (key, callback) in PlayProgressUpdateCallbacks)
-                {
-                    try
-                    {
-                        callback?.Invoke();
-                    }
-                    catch (Exception ex)
-                    {
-                        logger.Error(
-                            $"PlayProgressUpdateCallbacks Error at <{key}>: {ex.Message}");
-                    }
-                }
+                TryInvokeCallbacks(nameof(PlayProgressUpdateCallbacks), PlayProgressUpdateCallbacks);
             }
             catch (Exception ex)
             {
@@ -208,7 +240,7 @@ public class Event(
         LyricsFontSizeChangeCallback?.Invoke();
     }
 
-    public Dictionary<string, Action<double, double>?> WinMainResizeCallbacks { get; } = [];
+    public ConcurrentDictionary<string, Action?> WinMainResizeCallbacks { get; } = [];
 
     public void SeekByPercent(double percent)
     {
@@ -217,5 +249,52 @@ public class Event(
             return;
         SwitchPlaying(playlistStore.ChosenMediaItem);
         core.SeekByPercent(percent, out _);
+    }
+
+    public ConcurrentDictionary<string, Action?> Interval300msCallbacks { get; } = [];
+
+    private void Loop300msCallbacks()
+    {
+        while (true)
+        {
+            TryInvokeCallbacks(nameof(Interval300msCallbacks), Interval300msCallbacks);
+            Thread.Sleep(300);
+        }
+    }
+
+    private void TryInvokeCallbacks(string name, ConcurrentDictionary<string, Action?> callbacks)
+    {
+        foreach (var (key, callback) in callbacks)
+        {
+            try
+            {
+                callback?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                logger.Error($"{name} Error at <{key}>: {ex.Message}");
+                logger.Error($"{name} Error at <{key}>: {ex}");
+            }
+        }
+    }
+
+    public void WinSpectrumViewerOpen()
+    {
+        stateStore.WinSpectrumViewerOpened = true;
+        Win.Spectrum.Open();
+    }
+
+    public void WinSpectrumViewerClose()
+    {
+        stateStore.WinSpectrumViewerOpened = false;
+        Win.Spectrum.Close();
+    }
+
+    public void WinSpectrumViewerToggle()
+    {
+        if (stateStore.WinSpectrumViewerOpened)
+            WinSpectrumViewerClose();
+        else
+            WinSpectrumViewerOpen();
     }
 }

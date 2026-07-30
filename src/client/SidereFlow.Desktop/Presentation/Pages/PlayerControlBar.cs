@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SidereFlow.Core;
+using SidereFlow.Desktop.Localization;
 using SidereFlow.Desktop.Presentation.Base;
 using SidereFlow.Desktop.Presentation.Windows;
 using SidereFlow.Desktop.Store;
@@ -82,6 +83,38 @@ public partial class PlayerControlBarView : UserControl
     {
         model.ProgressLineHeightReset();
     }
+
+    private bool volumeDragging = false;
+
+    public void OnVolumePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        volumeDragging = true;
+        UpdateVolume(sender, e);
+        e.Pointer.Capture((Control)sender!);
+    }
+
+    public void OnVolumePointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!volumeDragging)
+            return;
+        UpdateVolume(sender, e);
+    }
+
+    public void OnVolumePointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        volumeDragging = false;
+        e.Pointer.Capture(null);
+    }
+
+    private void UpdateVolume(object? sender, PointerEventArgs e)
+    {
+        if (sender is not Control control)
+            return;
+        var point = e.GetPosition(control);
+        var percent = 1 - point.Y / control.Bounds.Height;
+        percent = Math.Round(percent, 2, MidpointRounding.AwayFromZero);
+        model.SetVolumeValue((int)(percent * 100));
+    }
 }
 
 public partial class PlayerControlBarViewModel : ViewModelBase
@@ -134,4 +167,70 @@ public partial class PlayerControlBarViewModel : ViewModelBase
 
     public void ToggleShowLyrics()
         => Service.Instance.Event.ToggleShowLyrics();
+
+    [ObservableProperty] private bool volumePopupOpen = false;
+
+    public void OnVolumeClick()
+    {
+        // Focus may transfer to root.
+        // So force fresh is necessary.
+        VolumePopupOpen = false;
+        VolumePopupOpen = true;
+    }
+
+    [ObservableProperty] private int volumePercentValue = 100;
+    [ObservableProperty] private string volumePercentDisplayText = "100";
+
+    public void SetVolumeValue(int percent)
+    {
+        percent = Math.Clamp(percent, 0, 100);
+        VolumePercentValue = percent;
+        VolumePercentDisplayText = $"{percent}";
+        Service.Instance.Core.SetVolumeScaling((double)percent / 100);
+    }
+
+    [ObservableProperty] private bool isPlayCircle = true;
+    [ObservableProperty] private bool isPlayCircleSingle = false;
+    [ObservableProperty] private bool isPlayCircleShuffle = false;
+
+    public void PlaylistPlaymodeSwitch()
+    {
+        if (IsPlayCircle)
+        {
+            IsPlayCircle = false;
+            IsPlayCircleSingle = true;
+            return;
+        }
+        if (IsPlayCircleSingle)
+        {
+            IsPlayCircleSingle = false;
+            IsPlayCircleShuffle = true;
+            return;
+        }
+        if (IsPlayCircleShuffle)
+        {
+            IsPlayCircleShuffle = false;
+            IsPlayCircle = true;
+            return;
+        }
+    }
+
+    [ObservableProperty] private bool selectedThemeSimpleDark = true;
+    [ObservableProperty] private bool selectedThemeSimpleColorful = true;
+
+    public void ToggleWinSpectrumViewer()
+    {
+        Service.Instance.Event.WinSpectrumViewerToggle();
+    }
+
+    private static readonly I18nService i18nService = Service.Instance.I18n;
+
+    public string I18nStyleSimple { get; } = i18nService.Get(
+        I18n.Settings_General_Basic_PlayerStyle_Simple);
+
+    public string I18nStyleColorful { get; } = i18nService.Get(
+        I18n.Settings_General_Basic_PlayerStyle_Colorful);
+    
+    public string I18nSpectrumViewer { get; } = i18nService.Get(
+        I18n.SpectrumViewer);
 }

@@ -18,12 +18,20 @@
         <Grid
             HorizontalAlignment="Stretch"
             ColumnDefinitions="*,Auto,*">
-            <Image Grid.Column="0"
-                   HorizontalAlignment="Right"
-                   VerticalAlignment="Center"
-                   Width="{Binding ImgSize}"
-                   Height="{Binding ImgSize}"
-                   Source="{Binding StateStore.ChosenMediaCover}" />
+            <Grid Grid.Column="0">
+                <Image HorizontalAlignment="Right"
+                       VerticalAlignment="Center"
+                       Width="{Binding ImgSize}"
+                       Height="{Binding ImgSize}"
+                       IsVisible="{Binding StateStore.ChosenMediaCoverExist}"
+                       Source="{Binding StateStore.ChosenMediaCover}" />
+                <Image HorizontalAlignment="Right"
+                       VerticalAlignment="Center"
+                       Width="{Binding ImgSize}"
+                       Height="{Binding ImgSize}"
+                       IsVisible="{Binding !StateStore.ChosenMediaCoverExist}"
+                       Source="{Binding StateStore.RandomCover}" />
+            </Grid>
             <Grid Grid.Column="1"
                   Width="80">
             </Grid>

@@ -1,4 +1,5 @@
 ﻿using FFmpeg.AutoGen;
+using SidereFlow.Effects;
 using SidereFlow.Infra.Logging;
 using SidereFlow.Media.FFmpeg;
 using SidereFlow.Media.Output;
@@ -46,6 +47,9 @@ public class AudioPlayer : IDisposable
 
     private readonly AudioDecoder decoder;
     private readonly AudioOutput output;
+    private readonly AudioEffects effects;
+    
+    public EffectManager EffectManager => effects.EffectManager;
 
     private readonly ReaderWriterLockSlim timeSeekLock = new();
     private TimeSpan timeSeek = TimeSpan.Zero;
@@ -64,6 +68,9 @@ public class AudioPlayer : IDisposable
             CurrentIndex: lyrics?.CurrentIndex ?? -1);
     }
 
+    public void SetVolumeScaling(double value)
+        => output.SetVolumeScaling(value);
+
     public AudioOutputState State => output.State;
 
     private readonly Logger logger;
@@ -77,15 +84,21 @@ public class AudioPlayer : IDisposable
     {
         this.logger = logger;
         logger.Info($"Load Audio <{pathAudio}>.");
-        var audioInfo = FFmpegFileInfo.GetFileInfo(pathAudio);
+        var audioFormat = FFmpegFileInfo.GetFileInfo(pathAudio);
+        var desiredFormat = new PcmFormat(
+            SampleRate: audioFormat.SampleRate,
+            Channels: audioFormat.Channels,
+            SampleFormat: PcmSampleFormat.F32);
         output = new AudioOutput(
             logger: logger,
-            desiredFormat: audioInfo,
+            desiredFormat: desiredFormat,
             options: new AudioOutputOptions()
             {
                 DeviceName = device,
             });
         output.OnAudioEnd = onAudioEnd;
+        if (output.OutputFormat.SampleFormat != PcmSampleFormat.F32)
+            throw new NotSupportedException("Target device does not support F32 format.");
         logger.Info($"Output Format: {output.OutputFormat.ToString()}.");
         decoder = new AudioDecoder(
             filepath: pathAudio,
@@ -94,7 +107,8 @@ public class AudioPlayer : IDisposable
             outputChannels: output.OutputFormat.Channels,
             outputSampleFormat: FFmpegPcmMapper.ToAVSampleFormat(output.OutputFormat.SampleFormat)
         );
-        output.SetPcmProvider(decoder);
+        effects = new AudioEffects(decoder, logger);
+        output.SetEffectSource(effects);
         foreach (var pathLyric in pathLyrics)
         {
             var instance = AudioLyrics.TryParse(pathLyric, logger);
@@ -186,10 +200,11 @@ public class AudioPlayer : IDisposable
         lock (playOperationLock)
         {
             // Then output commit count will not increase.
+            // Do not pause output device in order to consume alignment tail.
             output.PullingPause();
             output.ClearBuffer();
 
-            decoder.Seek(time);
+            effects.Seek(time);
 
             // Carefully because it effects current play time.
             timeSeekLock.EnterWriteLock();
@@ -206,6 +221,7 @@ public class AudioPlayer : IDisposable
         output.PullingPause();
         Stop();
         output.Dispose();
+        effects.Dispose();
         decoder.Dispose();
         GC.SuppressFinalize(this);
     }

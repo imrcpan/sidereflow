@@ -1,19 +1,50 @@
-﻿using System.Text.Json;
-using SidereFlow.Core.Playlist;
-using SidereFlow.Infra.Logging;
+﻿using OpenCvSharp;
 
-const string pathPlaylistDev = "D:\\Music\\Music Dev Test";
+var mat = Cv2.ImRead("./Covers/1.jpg");
 
-var logger = new Logger();
+int n = 80;
+int count = 24;
 
-logger.Info($"Using playlist <{pathPlaylistDev}>.");
+// 一列能放几个色块
+int rows = 720 / n;
 
-var playlistScanner = new PlaylistFsScanner(logger);
+// 需要多少列
+int cols = (count + rows - 1) / rows;
 
-playlistScanner.Scan(pathPlaylistDev, 30,
-    out var playlistItems, out var playlistTree);
+// 色块区域宽度
+int paletteWidth = cols * n;
 
-var json = JsonSerializer.Serialize(
-    playlistItems, SourceTypesContext.Default.SourceItemArray);
+// 最终画布
+var output = new Mat(720, 720 + paletteWidth, MatType.CV_8UC3, Scalar.White);
 
-logger.Info($"Get json {json}.");
+// 左侧放图片
+using (var resized = new Mat())
+{
+    Cv2.Resize(mat, resized, new Size(720, 720));
+
+    using var roi = new Mat(output, new Rect(0, 0, 720, 720));
+    resized.CopyTo(roi);
+}
+
+// 右侧绘制色块（先上后下，再左到右）
+for (int i = 0; i < count; i++)
+{
+    int col = i / rows;
+    int row = i % rows;
+
+    int x = 720 + col * n;
+    int y = row * n;
+
+    var color = new Scalar(
+        Random.Shared.Next(256),
+        Random.Shared.Next(256),
+        Random.Shared.Next(256));
+
+    Cv2.Rectangle(
+        output,
+        new Rect(x, y, n, n),
+        color,
+        thickness: -1);
+}
+
+Cv2.ImWrite("./demo.jpg", output);

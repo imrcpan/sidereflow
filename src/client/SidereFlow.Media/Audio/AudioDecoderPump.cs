@@ -4,7 +4,7 @@ namespace SidereFlow.Media.Audio;
 
 internal class AudioDecoderPump(
     AudioDecoderContext context,
-    AudioDecoderOutBuffer outBuffer,
+    AudioDecoderOutRev decodeOutRev,
     DecodeState decodeState)
 {
     // Produce the next segment of PCM data deliverable to the upper layer as much as possible.
@@ -30,13 +30,13 @@ internal class AudioDecoderPump(
                         context.LastAvailableNoZeroFrameTime = codecFrameTime;
 
                     var resample = context.ResampleContext.Convert(context.Frame);
-                    outBuffer.ReplaceWithNew(resample);
+                    decodeOutRev.ResetTo(resample);
                 }
                 finally
                 {
                     context.Frame.Unref();
                 }
-                if (!outBuffer.IsEmpty)
+                if (!decodeOutRev.IsEmpty)
                     return true;
                 continue;
             }
@@ -46,8 +46,8 @@ internal class AudioDecoderPump(
             if (FFmpegError.IsEndOfFile(receiveResult))
             {
                 var resample = context.ResampleContext.Drain();
-                outBuffer.ReplaceWithNew(resample);
-                if (!outBuffer.IsEmpty)
+                decodeOutRev.ResetTo(resample);
+                if (!decodeOutRev.IsEmpty)
                     return true;
                 decodeState.EndOfStream = true;
                 return false;

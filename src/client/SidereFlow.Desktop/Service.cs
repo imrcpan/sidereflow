@@ -1,5 +1,6 @@
 ﻿using System.Threading.Tasks;
 using SidereFlow.Core;
+using SidereFlow.Desktop.Localization;
 using SidereFlow.Desktop.Store;
 using SidereFlow.Infra.Logging;
 
@@ -12,7 +13,11 @@ public class Service
     private Service()
     {
         Logger = new Logger();
-        StateStore = new StateStore();
+        I18n = new I18nService(Logger);
+        I18n.Init();
+        var lang = I18n.AllLanguages();
+        I18n.SetLocalLanguage(lang[0].ShortCode);
+        StateStore = new StateStore(I18n);
         PlaylistStore = new PlaylistStore(Logger);
         Core = new SFCore(Logger);
         Core.Init();
@@ -25,4 +30,5 @@ public class Service
     public PlaylistStore PlaylistStore { get; }
     public Event Event { get; }
     public SFCore Core { get; }
+    public I18nService I18n { get; }
 }

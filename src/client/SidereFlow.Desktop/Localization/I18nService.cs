@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using SidereFlow.Desktop.Store;
 using SidereFlow.Infra.Logging;
 
@@ -9,53 +10,111 @@ namespace SidereFlow.Desktop.Localization;
 public class I18nService
 {
     private readonly Logger logger;
-    private readonly string lang;
+    private readonly Dictionary<string, Dictionary<string, string>> langAll = [];
 
-    private readonly Dictionary<string, string> langEn;
-    private readonly Dictionary<string, string> langLocal;
+    private Dictionary<string, string>? langLocal;
 
-    public I18nService(string dir, string lang, Logger logger)
+    public I18nService(Logger logger)
     {
         this.logger = logger;
-        this.lang = lang;
-        LoadFromFile(Path.Combine(dir, "en.json"), out langEn);
-        LoadFromFile(Path.Combine(dir, $"{lang}.json"), out langLocal);
     }
 
-    public string? GetValue(string key)
+    public void Init()
     {
-        if (langLocal.TryGetValue(key, out var valueLocal))
-            return valueLocal;
-        logger.Debug(() => $"Failed loading key <{key}> for i18n language <{lang}>. Fallback to en.");
-        if (langEn.TryGetValue(key, out var valueEn))
-            return valueEn;
-        logger.Fatal($"Failed loading key <{key}> for fallback language en.");
-        return null;
+        Scan();
     }
 
-    private bool LoadFromFile(string? filepath, out Dictionary<string, string> i18n)
+    private void Scan()
     {
-        i18n = new Dictionary<string, string>();
-        if (filepath == null)
-            return false;
-        if (string.IsNullOrWhiteSpace(filepath))
-            return false;
-        if (!File.Exists(filepath))
+        var group1 = ReadDir("./lang");
+        var group2 = ReadDir("./language");
+        foreach (var file in group1.Concat(group2))
         {
-            var msg = $"Cannot find i18n soure file at <{filepath}>.";
-            logger.Fatal(msg);
-            return false;
+            try
+            {
+                logger.Info($"I18n: Checking <{file}>.");
+                var extension = Path.GetExtension(file);
+                if (extension != ".txt" && extension != ".lang")
+                    continue;
+                if (!I18nLoader.TryLoadFile(file, out var lang))
+                    continue;
+                if (!lang.TryGetValue(I18n.Lang_ShortCode, out var langShortCode))
+                    continue;
+                if (string.IsNullOrWhiteSpace(langShortCode))
+                    continue;
+                if (!lang.TryGetValue(I18n.Lang_ShortCode, out var langLocalName))
+                    continue;
+                if (string.IsNullOrWhiteSpace(langLocalName))
+                    continue;
+                langAll[langShortCode] = lang;
+                logger.Info($"I18n: Language resource <{langShortCode}> loaded.");
+            }
+            catch (Exception ex)
+            {
+                logger.Error($"I18n cannot load file <{file}>: {ex.Message}");
+            }
         }
+        logger.Info($"I18n: Loaded {langAll.Count} languages.");
+    }
+
+    private string[] ReadDir(string dirpath)
+    {
         try
         {
-            i18n = I18nLoader.LoadFromFile(filepath);
-            return true;
+            if (!Directory.Exists(dirpath))
+                return [];
+            return Directory.GetFiles(dirpath);
         }
         catch (Exception ex)
         {
-            var msg = $"Error when loading i18n file at <{filepath}>: {ex.Message}";
-            logger.Fatal(msg);
-            return false;
+            logger.Error($"I18n cannot read dir <{dirpath}>: {ex.Message}");
         }
+        return [];
+    }
+
+    public List<(string ShortCode, string LocalName)> AllLanguages()
+    {
+        var result = new List<(string ShortCode, string LocalName)>();
+        foreach (var lang in langAll.Values)
+        {
+            if (!lang.TryGetValue(I18n.Lang_ShortCode, out var langShortCode))
+                continue;
+            if (string.IsNullOrWhiteSpace(langShortCode))
+                continue;
+            if (!lang.TryGetValue(I18n.Lang_ShortCode, out var langLocalName))
+                continue;
+            if (string.IsNullOrWhiteSpace(langLocalName))
+                continue;
+            if (langShortCode == "en")
+                result.Insert(0, (langShortCode, langLocalName));
+            else
+                result.Add((langShortCode, langLocalName));
+        }
+        return result;
+    }
+
+    public void SetLocalLanguage(string langShortCode)
+    {
+        if (!langAll.TryGetValue(langShortCode, out var lang))
+            throw new ArgumentException($"Language resource <{langShortCode}> not found.");
+        langLocal = lang;
+    }
+
+    public string Get(string key)
+    {
+        var value = FindKey(key);
+        if (!string.IsNullOrWhiteSpace(value))
+            return value;
+        logger.Error($"Language resource of key <{key}> not found.");
+        return "???";
+    }
+
+    private string FindKey(string key)
+    {
+        if (langLocal == null)
+            throw new ArgumentException("Local language not set.");
+        if (!langLocal.TryGetValue(key, out var value))
+            return string.Empty;
+        return value;
     }
 }

@@ -7,7 +7,7 @@ namespace SidereFlow.Media.Audio;
 internal class AudioDecoderCore : IDisposable
 {
     private readonly AudioDecoderContext context;
-    private readonly AudioDecoderOutBuffer outBuffer = new();
+    private readonly AudioDecoderOutRev decodeOutRev = new();
     private readonly DecodeState decodeState = new();
     private readonly AudioDecoderPump pump;
 
@@ -25,11 +25,11 @@ internal class AudioDecoderCore : IDisposable
             outputSampleRate,
             outputChannels,
             outputSampleFormat);
-        pump = new AudioDecoderPump(context, outBuffer, decodeState);
+        pump = new AudioDecoderPump(context, decodeOutRev, decodeState);
     }
 
     public FFmpegOutputFormat OutputFormat => context.OutputFormat;
-    public bool IsEndOfStream => decodeState.EndOfStream && outBuffer.IsEmpty;
+    public bool IsEndOfStream => decodeState.EndOfStream && decodeOutRev.IsEmpty;
 
     private bool disposed;
     public bool Disposed => disposed;
@@ -46,9 +46,9 @@ internal class AudioDecoderCore : IDisposable
                 $"Destination length must align with block size {OutputFormat.BlockAlign}.");
 
         var copied = 0;
-        while (copied < dest.Length)
+        while (true)
         {
-            copied += outBuffer.CopyTo(dest[copied..]);
+            copied += decodeOutRev.CopyTo(dest[copied..]);
             if (copied >= dest.Length)
                 break;
             if (!pump.TryDecodeNextChunk())
@@ -82,7 +82,7 @@ internal class AudioDecoderCore : IDisposable
 
     public void Seek(TimeSpan time)
     {
-        outBuffer.Clear();
+        decodeOutRev.Clear();
         context.Packet.Unref();
         pump.Clear();
         context.Frame.Unref();
@@ -106,7 +106,7 @@ internal class AudioDecoderCore : IDisposable
         if (disposed)
             return;
         disposed = true;
-        outBuffer.Clear();
+        decodeOutRev.Clear();
         context.Dispose();
         GC.SuppressFinalize(this);
     }

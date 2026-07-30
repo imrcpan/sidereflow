@@ -3,16 +3,17 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ExCSS;
 using SidereFlow.Core;
+using SidereFlow.Desktop.Localization;
 using SidereFlow.Desktop.Presentation.Pages;
 using SidereFlow.Desktop.Presentation.Windows;
+using SidereFlow.Desktop.Settings;
 using SidereFlow.Media.Audio;
 
 namespace SidereFlow.Desktop.Store;
 
-public partial class StateStore : ObservableObject
+public partial class StateStore(I18nService i18nService) : ObservableObject
 {
     [ObservableProperty] private bool pagePlaylistRequireShown = true;
-    [ObservableProperty] private bool winLyricsRequireShown = false;
     [ObservableProperty] private bool isPlaying = false;
     [ObservableProperty] private string playerCurrentTime = SFCore.ProgressZeroTimeStr;
     [ObservableProperty] private string playerTotalTime = SFCore.ProgressZeroTimeStr;
@@ -22,4 +23,11 @@ public partial class StateStore : ObservableObject
     [ObservableProperty] private int winLyricsHeight = 100;
     [ObservableProperty] private bool chosenMediaCoverExist = false;
     [ObservableProperty] private Bitmap? chosenMediaCover = null;
+    [ObservableProperty] private Bitmap? randomCover = null;
+    [ObservableProperty] private int randomCoverLastId = -1;
+    [ObservableProperty] private bool winSpectrumViewerOpened = false;
+    [ObservableProperty] private bool chosenMediaShowTitle = false;
+    [ObservableProperty] private string chosenMediaTitleText = string.Empty;
+    [ObservableProperty] private string chosenMediaAuthorText = string.Empty;
+    [ObservableProperty] private SettingModel setting = new(i18nService);
 }

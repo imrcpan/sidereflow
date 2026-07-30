@@ -18,6 +18,7 @@
                 <Grid Background="#101010">
                     <!-- <page:LogReaderView></page:LogReaderView> -->
                     <page:PlayerViewSimpleView></page:PlayerViewSimpleView>
+                    <!-- <page:PlayerViewSpectrumView></page:PlayerViewSpectrumView> -->
                 </Grid>
 
                 <page:PlayerControlBarView
@@ -36,5 +37,5 @@
 
         </Grid>
     </Border>
-    
+
 </UserControl>
