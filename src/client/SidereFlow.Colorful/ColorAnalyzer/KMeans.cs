@@ -39,13 +39,13 @@ public static class KMeans
 
         try
         {
-            Span<Accumulator> accumulators = stackalloc Accumulator[ClusterCount];
+            Span<Cluster> clusterSums = stackalloc Cluster[ClusterCount];
 
             for (var iteration = 0; iteration < MaxIterations; iteration++)
             {
-                accumulators.Clear();
-                var changed = Assign(lab, outBuffer, labels, accumulators, pixelCount);
-                Update(outBuffer, accumulators);
+                clusterSums.Clear();
+                var changed = Assign(lab, outBuffer, labels, clusterSums, pixelCount);
+                Update(outBuffer, clusterSums);
 
                 if (changed == 0)
                     break;
@@ -81,7 +81,7 @@ public static class KMeans
         ReadOnlySpan<float> lab,
         ReadOnlySpan<Cluster> clusters,
         Span<byte> labels,
-        Span<Accumulator> accumulators,
+        Span<Cluster> clusterSums,
         int pixelCount)
     {
         var changed = 0;
@@ -100,10 +100,10 @@ public static class KMeans
                 changed++;
             }
 
-            accumulators[clusterIndex].SumL += l;
-            accumulators[clusterIndex].SumA += a;
-            accumulators[clusterIndex].SumB += b;
-            accumulators[clusterIndex].Count++;
+            clusterSums[clusterIndex].L += l;
+            clusterSums[clusterIndex].A += a;
+            clusterSums[clusterIndex].B += b;
+            clusterSums[clusterIndex].Count++;
         }
 
         return changed;
@@ -135,19 +135,19 @@ public static class KMeans
         return deltaL * deltaL + deltaA * deltaA + deltaB * deltaB;
     }
 
-    private static void Update(Span<Cluster> clusters, ReadOnlySpan<Accumulator> accumulators)
+    private static void Update(Span<Cluster> clusters, ReadOnlySpan<Cluster> clusterSums)
     {
         for (var clusterIndex = 0; clusterIndex < ClusterCount; clusterIndex++)
         {
-            var accumulator = accumulators[clusterIndex];
-            if (accumulator.Count > 0)
+            var clusterSum = clusterSums[clusterIndex];
+            if (clusterSum.Count > 0)
             {
-                clusters[clusterIndex].L = accumulator.SumL / accumulator.Count;
-                clusters[clusterIndex].A = accumulator.SumA / accumulator.Count;
-                clusters[clusterIndex].B = accumulator.SumB / accumulator.Count;
+                clusters[clusterIndex].L = clusterSum.L / clusterSum.Count;
+                clusters[clusterIndex].A = clusterSum.A / clusterSum.Count;
+                clusters[clusterIndex].B = clusterSum.B / clusterSum.Count;
             }
 
-            clusters[clusterIndex].Count = accumulator.Count;
+            clusters[clusterIndex].Count = clusterSum.Count;
         }
     }
 
@@ -168,11 +168,4 @@ public static class KMeans
         }
     }
 
-    private struct Accumulator
-    {
-        public float SumL;
-        public float SumA;
-        public float SumB;
-        public int Count;
-    }
 }
