@@ -1,0 +1,78 @@
+﻿
+language.local_name
+English
+
+language.short_code
+en
+
+settings
+Settings
+
+playlist
+Playlist
+
+performance_observer
+Performance Observer
+
+spectrum_viewer
+Spectrum Viewer
+
+log_viewer
+Log Viewer
+
+playlist.search_result
+Search Result
+
+playlist.rescan
+Rescan
+
+playlist.view
+View
+
+playlist.sort
+Sort
+
+playlist.click_to_select_playlist
+Click to Select Playlist
+
+playlist.create_new_playlist
+Create New Playlist
+
+playlist.edit_configurations
+Edit Configurations
+
+about
+About
+
+playmode.circle
+Repeat All
+
+playmode.single_circle
+Repeat One
+
+playmode.shuffle
+Shuffle
+
+settings.general
+General
+
+settings.general.basic
+Basic
+
+settings.general.basic.language
+Language
+
+settings.general.basic.player_style
+Player Style
+
+settings.general.basic.player_style.simple
+Simple
+
+settings.general.basic.player_style.colorful
+Colorful
+
+settings.general.basic.player_style.colorful_vivid
+Colorful (Vivid)
+
+settings.general.basic.player_style.grey
+Grey

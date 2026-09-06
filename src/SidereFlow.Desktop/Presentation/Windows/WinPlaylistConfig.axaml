@@ -1,0 +1,309 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        xmlns:vm="using:SidereFlow.Desktop.Presentation.Windows"
+        x:Class="SidereFlow.Desktop.Presentation.Windows.WinPlaylistConfig"
+        x:DataType="vm:WinPlaylistConfigViewModel"
+        xmlns:type="using:SidereFlow.Desktop.Presentation.Types"
+        Width="600"
+        Height="340"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="0"
+        WindowDecorations="Full">
+    <Design.DataContext>
+        <vm:WinPlaylistConfigViewModel />
+    </Design.DataContext>
+
+
+    <Grid RowDefinitions="36,*"
+          x:Name="Root"
+          Background="#1c1c1c"
+          Focusable="True">
+
+        <Grid Grid.Row="0"
+              x:Name="TitleBar"
+              Background="#1c1c1c"
+              HorizontalAlignment="Stretch"
+              PointerPressed="OnTitleBarPointerPressed">
+            <Border Padding="3,0,3,0">
+                <Grid ColumnDefinitions="*,*,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        FontSize="14"
+                        Text="SidereFlow"
+                        Padding="13,0,0,0">
+                    </TextBlock>
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        FontSize="14"
+                        Text="Playlist Configurations"
+                        Padding="0,0,8,0">
+                    </TextBlock>
+                    <StackPanel
+                        Grid.Column="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinMinimize}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_min.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinClose}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_close.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Row="1"
+              ColumnDefinitions="Auto,*"
+              x:Name="Body">
+            <ScrollViewer
+                Grid.Column="0"
+                VerticalAlignment="Stretch"
+                Margin="0,0,0,24"
+                Background="#2b2b2b"
+                AllowAutoHide="False"
+                VerticalScrollBarVisibility="Visible"
+                HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl
+                    ItemsSource="{Binding PlaylistConfigs}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="type:PlaylistConfigDisplay">
+                            <Grid Background="Transparent"
+                                  PointerPressed="ConfigMenuPressed">
+                                <Border
+                                    IsVisible="{Binding Active}"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    Background="#404040">
+                                </Border>
+                                <TextBlock
+                                    Margin="12,4,12,4"
+                                    Width="200"
+                                    FontSize="15"
+                                    Foreground="#ebebeb"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
+                                    Text="{Binding Value?.Name}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <Grid Grid.Column="1"
+                  RowDefinitions="Auto,Auto,Auto"
+                  IsVisible="{Binding PlaylistConfigChosen.HasValue}">
+                <StackPanel Grid.Row="0"
+                            Margin="16,0,16,0">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <TextBlock
+                            Grid.Row="0"
+                            Padding="4,12,0,6"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Text="Name">
+                        </TextBlock>
+                        <TextBox
+                            Grid.Row="1"
+                            Text="{Binding InputName  , Mode=TwoWay}"
+                            Height="20"
+                            Padding="12,0,8,0"
+                            CornerRadius="8"
+                            BorderThickness="0"
+                            Background="#2b2b2b"
+                            Foreground="#ebebeb"
+                            FontSize="14"
+                            VerticalContentAlignment="Center"
+                            PlaceholderText="Playlist Name" />
+                    </Grid>
+                    <Grid RowDefinitions="Auto,Auto">
+                        <TextBlock
+                            Grid.Row="0"
+                            Padding="4,12,0,6"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Text="Description">
+                        </TextBlock>
+                        <TextBox
+                            Grid.Row="1"
+                            Text="{Binding InputDescription, Mode=TwoWay}"
+                            Height="20"
+                            Padding="12,0,8,0"
+                            CornerRadius="8"
+                            BorderThickness="0"
+                            Background="#2b2b2b"
+                            Foreground="#ebebeb"
+                            FontSize="14"
+                            VerticalContentAlignment="Center"
+                            PlaceholderText="Playlist Description" />
+                    </Grid>
+                    <Grid RowDefinitions="Auto,Auto">
+                        <TextBlock
+                            Grid.Row="0"
+                            Padding="4,12,0,6"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Text="Path">
+                        </TextBlock>
+                        <TextBox
+                            Grid.Row="1"
+                            Text="{Binding InputPath, Mode=TwoWay}"
+                            Height="20"
+                            Padding="12,0,8,0"
+                            CornerRadius="8"
+                            BorderThickness="0"
+                            Background="#2b2b2b"
+                            Foreground="#ebebeb"
+                            FontSize="14"
+                            VerticalContentAlignment="Center"
+                            PlaceholderText="Playlist Path" />
+                    </Grid>
+                </StackPanel>
+
+                <Grid Grid.Row="1"
+                      Margin="16,18,16,0"
+                      ColumnDefinitions="*,Auto"
+                      VerticalAlignment="Center"
+                      HorizontalAlignment="Stretch">
+                    <Button
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        CornerRadius="6"
+                        Background="#2b2b2b"
+                        Command="{Binding OnDelete}">
+                        <Svg Width="20"
+                             Height="20"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Path="/Assets/Icons/delete.svg"
+                             Css="path { fill: #cd5c5c; }">
+                        </Svg>
+                    </Button>
+                    <Button
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        CornerRadius="6"
+                        Foreground="#ebebeb"
+                        Background="#2b2b2b"
+                        Content="Save"
+                        Command="{Binding OnSave}">
+                    </Button>
+                </Grid>
+
+                <Grid Grid.Row="2"
+                      Margin="16,12,16,0">
+                    <TextBlock
+                        Grid.Column="0"
+                        Padding="4,0,0,0"
+                        FontSize="14"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        Foreground="IndianRed"
+                        IsVisible="{Binding ShowErrorNote}"
+                        Text="{Binding ErrorNote}">
+                    </TextBlock>
+                    <TextBlock
+                        Grid.Column="0"
+                        Padding="4,0,0,0"
+                        FontSize="14"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        Foreground="LightGreen"
+                        IsVisible="{Binding !ShowErrorNote}"
+                        Text="{Binding InfoNote}">
+                    </TextBlock>
+                </Grid>
+
+            </Grid>
+        </Grid>
+
+        <Grid Row="1"
+              IsVisible="{Binding ShowDeletePage}"
+              Background="#CC2B2B2B"
+              PointerPressed="DeletePageQuit">
+            <Border
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#1c1c1c"
+                Width="230"
+                Height="130"
+                CornerRadius="8">
+                <Grid
+                    HorizontalAlignment="Stretch"
+                    RowDefinitions="*,Auto">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        TextAlignment="Center"
+                        Grid.Row="0"
+                        FontSize="20"
+                        Foreground="#ebebeb"
+                        Text="Delete Playlist">
+                    </TextBlock>
+                    <Grid Row="1"
+                          HorizontalAlignment="Center"
+                          ColumnDefinitions="*,*">
+                        <Button
+                            Grid.Column="0"
+                            Width="80"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Margin="0,0,10,24"
+                            FontSize="16"
+                            CornerRadius="6"
+                            Foreground="#ebebeb"
+                            Background="#2b2b2b"
+                            Content="Cancel"
+                            Command="{Binding DeleteConfirmCancel}">
+                        </Button>
+                        <Button
+                            Grid.Column="1"
+                            Width="80"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Left"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Margin="10,0,0,24"
+                            FontSize="16"
+                            CornerRadius="6"
+                            Foreground="#ebebeb"
+                            Background="#2b2b2b"
+                            Content="Sure"
+                            Command="{Binding  DeleteConfirmSure}">
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+
+</Window>

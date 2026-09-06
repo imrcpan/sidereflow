@@ -1,0 +1,33 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.PerfMeasurerView"
+             x:DataType="page:PerfMeasurerViewModel">
+    <Design.DataContext>
+        <page:PerfMeasurerViewModel />
+    </Design.DataContext>
+
+    <ScrollViewer Padding="16, 0, 16, 0">
+        <Grid RowDefinitions="8,Auto,24">
+            <ItemsControl
+                Grid.Row="1"
+                ItemsSource="{Binding PerfGroup}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <SelectableTextBlock
+                            Text="{Binding }"
+                            TextWrapping="Wrap"
+                            FontFamily="/Assets/Fonts/CascadiaMono.ttf#Cascadia Mono, /Assets/Fonts/HarmonyOS_Sans_SC.ttf#HarmonyOS Sans SC"
+                            FontSize="15"
+                            LineHeight="20"
+                            Margin="0,0,0,12" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </ScrollViewer>
+
+</UserControl>

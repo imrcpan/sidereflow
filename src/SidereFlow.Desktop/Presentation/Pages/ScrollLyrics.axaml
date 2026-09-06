@@ -1,0 +1,46 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             xmlns:type="using:SidereFlow.Desktop.Presentation.Types"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.ScrollLyricsView"
+             x:DataType="page:ScrollLyricsViewModel">
+    <Design.DataContext>
+        <page:ScrollLyricsViewModel />
+    </Design.DataContext>
+
+    <ScrollViewer
+        x:Name="LyricsScrollViewer"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Hidden"
+        Offset="{Binding ScrollOffset, Mode=TwoWay}">
+        <StackPanel>
+            <ItemsControl
+                x:Name="LyricsItemsControl"
+                ItemsSource="{Binding LinesDisplay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="type:LyricLineDisplay">
+                        <TextBlock
+                            Background="Transparent"
+                            IsVisible="{Binding !IsEmpty}"
+                            Foreground="{Binding FontColor}"
+                            FontSize="{Binding FontSize}"
+                            Margin="{Binding Margin}"
+                            TextWrapping="Wrap"
+                            Text="{Binding Text}"
+                            Cursor="Hand"
+                            PointerEntered="LyricLinePointerEntered"
+                            PointerExited="LyricLinePointerExited"
+                            PointerPressed="LyricLinePointerPressed">
+                        </TextBlock>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Height="{Binding Viewport.Height,
+            ElementName=LyricsScrollViewer}" />
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

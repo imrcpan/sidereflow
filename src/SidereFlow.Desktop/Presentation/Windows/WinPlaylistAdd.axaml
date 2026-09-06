@@ -1,0 +1,186 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        xmlns:vm="using:SidereFlow.Desktop.Presentation.Windows"
+        x:Class="SidereFlow.Desktop.Presentation.Windows.WinPlaylistAdd"
+        x:DataType="vm:WinPlaylistAddViewModel"
+        Width="350"
+        Height="300"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="0"
+        WindowDecorations="Full">
+    <Design.DataContext>
+        <vm:WinPlaylistAddViewModel />
+    </Design.DataContext>
+
+
+    <Grid RowDefinitions="36,Auto,Auto"
+          x:Name="Root"
+          Background="#1c1c1c"
+          Focusable="True">
+
+        <Grid Grid.Row="0"
+              x:Name="TitleBar"
+              Background="#1c1c1c"
+              HorizontalAlignment="Stretch"
+              PointerPressed="OnTitleBarPointerPressed">
+            <Border Padding="3,0,3,0">
+                <Grid ColumnDefinitions="*,*,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        FontSize="14"
+                        Text="SidereFlow"
+                        Padding="13,0,0,0">
+                    </TextBlock>
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        FontSize="14"
+                        Text="New Playlist"
+                        Padding="0,0,8,0">
+                    </TextBlock>
+                    <StackPanel
+                        Grid.Column="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinMinimize}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_min.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinClose}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_close.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <StackPanel Grid.Row="1"
+                    Margin="16,0,16,0">
+            <Grid RowDefinitions="Auto,Auto">
+                <TextBlock
+                    Grid.Row="0"
+                    Padding="4,12,0,6"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Text="Name">
+                </TextBlock>
+                <TextBox
+                    Grid.Row="1"
+                    Text="{Binding InputName  , Mode=TwoWay}"
+                    Height="20"
+                    Padding="12,0,8,0"
+                    CornerRadius="8"
+                    BorderThickness="0"
+                    Background="#2b2b2b"
+                    Foreground="#ebebeb"
+                    FontSize="14"
+                    VerticalContentAlignment="Center"
+                    PlaceholderText="Playlist Name" />
+            </Grid>
+            <Grid RowDefinitions="Auto,Auto">
+                <TextBlock
+                    Grid.Row="0"
+                    Padding="4,12,0,6"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Text="Description">
+                </TextBlock>
+                <TextBox
+                    Grid.Row="1"
+                    Text="{Binding InputDescription, Mode=TwoWay}"
+                    Height="20"
+                    Padding="12,0,8,0"
+                    CornerRadius="8"
+                    BorderThickness="0"
+                    Background="#2b2b2b"
+                    Foreground="#ebebeb"
+                    FontSize="14"
+                    VerticalContentAlignment="Center"
+                    PlaceholderText="Playlist Description" />
+            </Grid>
+            <Grid RowDefinitions="Auto,Auto">
+                <TextBlock
+                    Grid.Row="0"
+                    Padding="4,12,0,6"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Text="Path">
+                </TextBlock>
+                <TextBox
+                    Grid.Row="1"
+                    Text="{Binding InputPath, Mode=TwoWay}"
+                    Height="20"
+                    Padding="12,0,8,0"
+                    CornerRadius="8"
+                    BorderThickness="0"
+                    Background="#2b2b2b"
+                    Foreground="#ebebeb"
+                    FontSize="14"
+                    VerticalContentAlignment="Center"
+                    PlaceholderText="Playlist Path" />
+            </Grid>
+        </StackPanel>
+
+        <Grid Grid.Row="2"
+              Margin="16,12,16,0"
+              ColumnDefinitions="*,Auto"
+              VerticalAlignment="Center"
+              HorizontalAlignment="Stretch">
+            <TextBlock
+                Grid.Column="0"
+                Padding="4,0,0,0"
+                FontSize="14"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Left"
+                Foreground="IndianRed"
+                IsVisible="{Binding ShowErrorNote}"
+                Text="{Binding ErrorNote}">
+            </TextBlock>
+            <TextBlock
+                Grid.Column="0"
+                Padding="4,0,0,0"
+                FontSize="14"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Left"
+                Foreground="LightGreen"
+                IsVisible="{Binding !ShowErrorNote}"
+                Text="{Binding InfoNote}">
+            </TextBlock>
+            <Button
+                Grid.Column="0"
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Right"
+                CornerRadius="6"
+                Foreground="#ebebeb"
+                Background="#2b2b2b"
+                Content="Create"
+                Command="{Binding OnCreate}">
+            </Button>
+        </Grid>
+    </Grid>
+
+</Window>

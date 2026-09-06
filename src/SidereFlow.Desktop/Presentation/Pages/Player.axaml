@@ -1,0 +1,45 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.PlayerView"
+             x:DataType="page:PlayerViewModel">
+    <Design.DataContext>
+        <page:PlayerViewModel />
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="*,Auto">
+
+        <Grid Grid.Column="0"
+              Background="{Binding Background.BgColor}">
+            <Grid Background="{Binding Background.BgMaskColor}">
+                <Border Margin="0,36,0,0">
+                    <Grid
+                        RowDefinitions="*,Auto">
+                        <Grid Grid.Row="0"
+                              x:Name="ContentView"
+                              Background="{Binding ViewAreaBackground}">
+                        </Grid>
+
+                        <page:PlayerControlBarView
+                            Grid.Row="1"
+                            VerticalAlignment="Bottom"
+                            HorizontalAlignment="Stretch" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <page:PlaylistView
+            Grid.Column="1"
+            BorderBrush="#101010"
+            BorderThickness="2,2,0,0"
+            Margin="0,36,0,0"
+            Width="{Binding PlaylistDefaultWith}"
+            IsVisible="{Binding StateStore.PagePlaylistRequireShown}" />
+
+    </Grid>
+
+</UserControl>

@@ -1,0 +1,141 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        xmlns:win="using:SidereFlow.Desktop.Presentation.Windows"
+        x:Class="SidereFlow.Desktop.Presentation.Windows.WinMain"
+        x:DataType="win:WinMainViewModel"
+        xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+        Width="1080"
+        Height="640"
+        MinWidth="600"
+        MinHeight="300"
+        Background="#1c1c1c"
+        Foreground="#F5F5F7"
+        Icon="/Assets/avalonia-logo.ico"
+        TransparencyLevelHint="Mica,Blur"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="0"
+        WindowDecorations="Full">
+
+    <Design.DataContext>
+        <win:WinMainViewModel />
+    </Design.DataContext>
+
+    <Grid x:Name="Root"
+          Focusable="True">
+
+        <page:PlayerView
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch" />
+
+        <Grid Height="36"
+              x:Name="TitleBar"
+              Background="Transparent"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Top"
+              PointerPressed="OnTitleBarPointerPressed">
+            <Border Padding="3,0,3,0">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Left"
+                        FontSize="14"
+                        Text="SidereFlow"
+                        Padding="13,0,0,0">
+                    </TextBlock>
+                    <Grid Column="1"
+                          VerticalAlignment="Stretch"
+                          HorizontalAlignment="Stretch">
+                        <Border VerticalAlignment="Center"
+                                HorizontalAlignment="Left"
+                                Padding="16,0,0,0">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                FontSize="14"
+                                IsVisible="{Binding StateStore.ChosenMediaShowTitle}"
+                                Text="{Binding StateStore.ChosenMediaTitleText}">
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+                    <StackPanel
+                        Grid.Column="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/settings.svg"
+                                 Css="path { fill: #ebebeb; }"
+                                 RenderTransformOrigin="0.5,0.5">
+                                <Svg.RenderTransform>
+                                    <ScaleTransform ScaleX="1.1"
+                                                    ScaleY="1.1" />
+                                </Svg.RenderTransform>
+                            </Svg>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight"
+                                            FlyoutPresenterTheme="{StaticResource MenuFlyoutPresenterTheme}">
+                                    <MenuItem Header=""
+                                              Height="1"
+                                              Margin="0,-1,0,0"
+                                              Opacity="0"
+                                              IsHitTestVisible="False" />
+                                    <MenuItem Header="{Binding I18nSetting}"
+                                              Command="{Binding OpenWinSettings}" />
+                                    <MenuItem Header="-" />
+                                    <MenuItem Header="{Binding I18nLogViewer}"
+                                              Command="{Binding OpenWinLogViewer}" />
+                                    <MenuItem Header="{Binding I18nPerfObserver}"
+                                              Command="{Binding OpenWinPerfObserver}" />
+                                    <MenuItem Header="-" />
+                                    <MenuItem Header="{Binding I18nAbout}"
+                                              Command="{Binding OpenWinAbout}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinMinimize}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_min.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinMaximize}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_max.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                        <Button Width="36"
+                                Height="36"
+                                Background="Transparent"
+                                Command="{Binding OnWinClose}">
+                            <Svg HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 Path="/Assets/Icons/win_close.svg"
+                                 Css="path { fill: #ebebeb; }" />
+                        </Button>
+
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+
+</Window>

@@ -1,0 +1,31 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.SettingsView"
+             x:DataType="page:SettingsViewModel">
+    <Design.DataContext>
+        <page:SettingsViewModel />
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="Auto,*"
+          Background="#1c1c1c">
+        <ScrollViewer
+            x:Name="SettingMenu"
+            Grid.Column="0"
+            Width="200"
+            VerticalAlignment="Stretch"
+            Margin="0,0,0,24"
+            Background="#2b2b2b"
+            AllowAutoHide="False"
+            VerticalScrollBarVisibility="Visible"
+            HorizontalScrollBarVisibility="Disabled">
+        </ScrollViewer>
+        <Grid Grid.Column="1"
+              x:Name="SettingPage">
+        </Grid>
+    </Grid>
+
+</UserControl>

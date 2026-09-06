@@ -1,0 +1,293 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:page="using:SidereFlow.Desktop.Presentation.Pages"
+             xmlns:type="using:SidereFlow.Desktop.Presentation.Types"
+             x:Class="SidereFlow.Desktop.Presentation.Pages.PlaylistView"
+             x:Name="PlaylistRoot"
+             x:DataType="page:PlaylistViewModel">
+    <Design.DataContext>
+        <page:PlaylistViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          Background="#1d1d1d">
+
+        <Grid Grid.Row="0"
+              RowDefinitions="Auto,Auto">
+            <Border Grid.Row="0"
+                    HorizontalAlignment="Stretch"
+                    Height="36"
+                    Padding="12,8,8,8">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <TextBlock Grid.Column="0"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Left"
+                               Text="{Binding I18nPlaylist}"
+                               IsVisible="{Binding !OnSearch}"
+                               FontSize="16"
+                               FontWeight="Medium" />
+                    <TextBlock Grid.Column="0"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Left"
+                               Text="{Binding I18nSearchResult}"
+                               IsVisible="{Binding OnSearch}"
+                               FontSize="16"
+                               FontWeight="Medium" />
+                    <Button Grid.Column="1"
+                            Width="30"
+                            Height="30"
+                            ToolTip.Tip="{Binding I18nPlaylistRescan}"
+                            Margin="0,0,4,0"
+                            Background="Transparent"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right"
+                            Command="{Binding OnRescanClick}">
+                        <Svg Width="20"
+                             Height="20"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Path="/Assets/Icons/sync.svg"
+                             Css="path { fill: #ebebeb; }">
+                            <Svg.RenderTransform>
+                                <RotateTransform Angle="90" />
+                            </Svg.RenderTransform>
+                        </Svg>
+                    </Button>
+                    <Button Grid.Column="2"
+                            Width="30"
+                            Height="30"
+                            ToolTip.Tip="{Binding I18nPlaylistView}"
+                            Margin="0,0,4,0"
+                            Background="Transparent"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right">
+                        <Svg Width="24"
+                             Height="24"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Path="/Assets/Icons/playlist_view_mode.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+                    <Button Grid.Column="3"
+                            Width="30"
+                            Height="30"
+                            ToolTip.Tip="{Binding I18nPlaylistSort}"
+                            Background="Transparent"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right">
+                        <Svg Width="20"
+                             Height="20"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Path="/Assets/Icons/sort.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Button>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="1">
+                <Button
+                    x:Name="PlaylistButton"
+                    FontSize="14"
+                    Width="284"
+                    Margin="0,0,0,8"
+                    Padding="12,6,12,6"
+                    CornerRadius="8"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Background="#2b2b2b">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="{Binding PlaylistSelectDisplay}">
+                        </TextBlock>
+                        <Svg Grid.Column="1"
+                             Width="18"
+                             Height="18"
+                             HorizontalAlignment="Right"
+                             VerticalAlignment="Center"
+                             Path="/Assets/Icons/menu_down.svg"
+                             Css="path { fill: #ebebeb; }" />
+                    </Grid>
+                    <Button.Flyout>
+                        <MenuFlyout
+                            Placement="Bottom"
+                            FlyoutPresenterTheme="{StaticResource SelectListMenuFlyoutTheme}">
+                            <MenuItem Header=""
+                                      Height="1"
+                                      Margin="0,-1,0,0"
+                                      Opacity="0"
+                                      IsHitTestVisible="False" />
+                            <MenuItem FontSize="14"
+                                      Theme="{StaticResource SelectListMenuItemTheme}"
+                                      Width="280"
+                                      Command="{Binding ClickAddPlaylist}">
+                                <MenuItem.Header>
+                                    <Border HorizontalAlignment="Stretch"
+                                            Height="26"
+                                            Width="280"
+                                            Background="Transparent"
+                                            Padding="12,0,12,0">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Text="{Binding I18nCreateNewPlaylist}" />
+                                        </Grid>
+                                    </Border>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem FontSize="14"
+                                      Theme="{StaticResource SelectListMenuItemTheme}"
+                                      Width="280"
+                                      Command="{Binding ClickEditConfigurations}">
+                                <MenuItem.Header>
+                                    <Border HorizontalAlignment="Stretch"
+                                            Height="26"
+                                            Width="280"
+                                            Background="Transparent"
+                                            Padding="12,0,12,0">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                Text="{Binding I18nEditConfigurations}" />
+                                        </Grid>
+                                    </Border>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Header="-" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="1"
+              IsVisible="{Binding !OnSearch}"
+              Background="#2b2b2b">
+            <ListBox
+                Padding="0,8,0,8"
+                Background="Transparent"
+                ScrollViewer.AllowAutoHide="False"
+                DoubleTapped="OnItemDoubleTapped"
+                ItemContainerTheme="{StaticResource SimpleListBoxItemTheme}"
+                ItemsSource="{Binding ChosenPlaylistItems.MediaItems}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="type:SourceItemDisplay">
+                        <Grid>
+                            <Border
+                                IsVisible="{Binding Active}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Background="#202020">
+                            </Border>
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Margin="12,4,12,4">
+                                <Border
+                                    IsVisible="{Binding IsVideo}"
+                                    Padding="6,2"
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    Background="#2F5EA8"
+                                    CornerRadius="4">
+                                    <TextBlock
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="White"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Text="MV" />
+                                </Border>
+                                <TextBlock
+                                    FontSize="13"
+                                    Foreground="#DCEBEBEB"
+                                    Text="{Binding SourceItem.Filename}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <Grid Grid.Row="1"
+              IsVisible="{Binding OnSearch}"
+              Background="#2b2b2b">
+            <ListBox
+                Padding="0,8,0,8"
+                Background="Transparent"
+                ScrollViewer.AllowAutoHide="False"
+                DoubleTapped="OnItemDoubleTapped"
+                ItemContainerTheme="{StaticResource SimpleListBoxItemTheme}"
+                ItemsSource="{Binding SearchResult.MediaItems}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="type:SourceItemDisplay">
+                        <Grid>
+                            <Border
+                                IsVisible="{Binding Active}"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Background="#202020">
+                            </Border>
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Margin="12,4,12,4">
+                                <Border
+                                    IsVisible="{Binding IsVideo}"
+                                    Padding="6,2"
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    Background="#2F5EA8"
+                                    CornerRadius="4">
+                                    <TextBlock
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Foreground="White"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
+                                        Text="MV" />
+                                </Border>
+                                <TextBlock
+                                    FontSize="13"
+                                    Foreground="#DCEBEBEB"
+                                    Text="{Binding SourceItem.Filename}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <Border Padding="8,8,8,8">
+                <Grid>
+                    <TextBox
+                        Text="{Binding SearchInput, Mode=TwoWay}"
+                        Height="18"
+                        FontSize="16"
+                        Padding="36,0,8,0"
+                        CornerRadius="8"
+                        Background="#2b2b2b"
+                        BorderThickness="0"
+                        Foreground="#ebebeb"
+                        VerticalContentAlignment="Center"
+                        PlaceholderText="Search..." />
+                    <Svg Width="18"
+                         Height="18"
+                         Margin="10,0,0,0"
+                         HorizontalAlignment="Left"
+                         VerticalAlignment="Center"
+                         Path="/Assets/Icons/playlist_search.svg"
+                         Css="path { fill: #ebebeb; }" />
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+
+</UserControl>
