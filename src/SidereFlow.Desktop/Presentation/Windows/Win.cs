@@ -93,6 +93,10 @@ public class WindowHost<T> : IWindowHost where T : Window, new()
         instance.Activate();
         IsShow = true;
         perfWinOpen.End();
+        if (instance is WinLyrics lyrics)
+            lyrics.ReassertTopmost();
+        else
+            Win.Lyrics.ReassertTopmost();
         if (instance.WindowState == WindowState.Minimized)
         {
             instance.WindowState = WindowState.Normal;
@@ -108,6 +112,12 @@ public class WindowHost<T> : IWindowHost where T : Window, new()
         perfWinInit.Start();
         instance = new T();
         perfWinInit.End();
+    }
+
+    public void ReassertTopmost()
+    {
+        if (instance is WinLyrics lyrics && IsShow)
+            lyrics.ReassertTopmost();
     }
 
     public void Hide()

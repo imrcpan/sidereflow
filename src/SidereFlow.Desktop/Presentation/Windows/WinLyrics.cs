@@ -18,6 +18,25 @@ public partial class WinLyrics : Window
         model = new WinLyricsViewModel();
         DataContext = model;
         SizeChanged += OnSizeChanged;
+        Opened += (_, _) => ReassertTopmost();
+        Deactivated += (_, _) => ReassertTopmost();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty && IsVisible)
+                ReassertTopmost();
+        };
+    }
+
+    /// <summary>
+    /// Window managers may drop or reorder the topmost state after hide/show,
+    /// focus changes or when other windows activate, so toggle it again.
+    /// </summary>
+    public void ReassertTopmost()
+    {
+        if (!IsVisible)
+            return;
+        Topmost = false;
+        Topmost = true;
     }
 
     public void OnProgressPointerEntered(object? sender, PointerEventArgs e)
