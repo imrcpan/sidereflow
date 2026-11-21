@@ -16,7 +16,7 @@ public class MediaPlayer : IAsyncDisposable
     public MediaPlayer(
         string filepath,
         string[] pathLyrics,
-        string device,
+        string? device,
         Action? onAudioEnd,
         Action<FFmpegRgb888x>? frameRender,
         bool disableVideo)

@@ -7,8 +7,8 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SidereFlow.Desktop.Presentation.Base;
-using SidereFlow.MediaLibrary;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource;
+using SidereFlow.MediaSource.Types;
 
 namespace SidereFlow.Desktop.Presentation.Windows;
 
@@ -75,14 +75,14 @@ public partial class WinPlaylistAddViewModel : ViewModelBase
 
     public async Task OnCreate()
     {
-        var media = Service.Instance.MediaManager;
+        var media = Service.Instance.MediaLibrary;
         if (string.IsNullOrWhiteSpace(InputName))
         {
             ShowErrorNote = true;
             ErrorNote = "Name cannot be empty.";
             return;
         }
-        if (media.IsPlaylistNameExist(InputName))
+        if (media.PlaylistNameExist(InputName))
         {
             ShowErrorNote = true;
             ErrorNote = "Name already exists.";
@@ -93,8 +93,8 @@ public partial class WinPlaylistAddViewModel : ViewModelBase
         InfoNote = "Creating...";
         await media.PlaylistAddOrUpdateAsync(new PlaylistConfig()
         {
-            Id = MediaManager.NewPlaylistId(),
-            Type = PlaylistType.LocalFs,
+            Id = MediaLibrary.NewPlaylistId(),
+            DriverType = PlaylistDriverType.LocalFs,
             Name = InputName,
             Description = InputDescription,
             Path = InputPath,

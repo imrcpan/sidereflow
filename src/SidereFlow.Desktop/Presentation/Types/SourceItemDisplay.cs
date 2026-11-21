@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SidereFlow.MediaLibrary.Playlist;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource.Playlist;
+using SidereFlow.MediaSource.Types;
 
 namespace SidereFlow.Desktop.Presentation.Types;
 

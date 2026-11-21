@@ -63,7 +63,7 @@ public class AudioPlayer : IDisposable
     internal AudioPlayer(
         MediaContext context,
         string[] pathLyrics,
-        string device,
+        string? device,
         Action? onAudioEnd)
     {
         if (context.AudioStream == null)

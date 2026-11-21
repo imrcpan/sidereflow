@@ -10,7 +10,7 @@ using SidereFlow.Desktop.Presentation.Pages;
 using SidereFlow.Desktop.Presentation.Types;
 using SidereFlow.Desktop.Presentation.Windows;
 using SidereFlow.Infra.Logging;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource.Types;
 using SidereFlow.Player;
 
 namespace SidereFlow.Desktop.Services;

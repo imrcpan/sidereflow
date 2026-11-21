@@ -16,8 +16,8 @@ using SidereFlow.Desktop.Presentation.Types;
 using SidereFlow.Desktop.Presentation.Windows;
 using SidereFlow.Desktop.Services;
 using SidereFlow.Infra.Logging;
-using SidereFlow.MediaLibrary.Playlist;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource.Playlist;
+using SidereFlow.MediaSource.Types;
 
 namespace SidereFlow.Desktop.Presentation.Pages;
 
@@ -44,7 +44,7 @@ public partial class PlaylistView : UserControl
         Service.Instance.Event.OnPlaylistUpdate.SetCallback(
             key: nameof(PlaylistView),
             callback: () => UpdatePlaylistMenu(
-                Service.Instance.MediaManager.PlaylistConfigs),
+                Service.Instance.MediaLibrary.PlaylistConfigs),
             uiThread: true);
 
         Service.Instance.Event.PlaylistGoBack.SetCallback(
@@ -84,7 +84,7 @@ public partial class PlaylistView : UserControl
 
     private async Task PlaylistMenuInitAsync()
     {
-        var media = Service.Instance.MediaManager;
+        var media = Service.Instance.MediaLibrary;
         await media.InitCompleteAsync();
         UpdatePlaylistMenu(media.PlaylistConfigs);
     }
@@ -264,7 +264,7 @@ public partial class PlaylistViewModel : ViewModelBase
             HistoryClear();
             SearchInput = string.Empty;
             chosenPlaylist = config;
-            var media = Service.Instance.MediaManager;
+            var media = Service.Instance.MediaLibrary;
             if (!media.PlaylistLoaders.TryGetValue(config.Id, out var loader))
             {
                 logger.Error($"No loader for playlist id=<{config.Id}> name=<{config.Name}>.");

@@ -12,7 +12,7 @@
     <ItemGroup>
         <ProjectReference Include="..\SidereFlow.Database\SidereFlow.Database.csproj"/>
         <ProjectReference Include="..\SidereFlow.Infra\SidereFlow.Infra.csproj"/>
-        <ProjectReference Include="..\SidereFlow.MediaLibrary\SidereFlow.MediaLibrary.csproj" />
+        <ProjectReference Include="..\SidereFlow.MediaSource\SidereFlow.MediaSource.csproj" />
         <ProjectReference Include="..\SidereFlow.Playback\SidereFlow.Playback.csproj" />
     </ItemGroup>
 

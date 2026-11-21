@@ -15,7 +15,7 @@ public enum AudioOutputState
 
 internal class AudioOutputOptions
 {
-    public required string DeviceName;
+    public required string? DeviceName;
     public int PrefetchMs = 500;
     public readonly ushort DeviceBufferFrames = 4096;
 }

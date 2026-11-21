@@ -3,7 +3,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SidereFlow.Desktop.Presentation.Pages;
 using SidereFlow.Desktop.Presentation.Types;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource.Types;
 using SidereFlow.Player;
 
 namespace SidereFlow.Desktop.Services;

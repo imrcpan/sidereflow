@@ -1,6 +1,6 @@
 ﻿using System;
 using CommunityToolkit.Mvvm.ComponentModel;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource.Types;
 
 namespace SidereFlow.Desktop.Presentation.Types;
 

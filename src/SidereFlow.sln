@@ -16,7 +16,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Effects", "Sider
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.Colorful", "SidereFlow.Colorful\SidereFlow.Colorful.csproj", "{2160632E-37FE-429E-A830-1FA4A2952471}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.MediaLibrary", "SidereFlow.MediaLibrary\SidereFlow.MediaLibrary.csproj", "{80E4DDC8-6E0C-490F-8CA4-9A2AC5BE8E9D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidereFlow.MediaSource", "SidereFlow.MediaSource\SidereFlow.MediaSource.csproj", "{80E4DDC8-6E0C-490F-8CA4-9A2AC5BE8E9D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

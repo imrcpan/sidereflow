@@ -1,6 +1,6 @@
 ﻿using SidereFlow.Effects;
 using SidereFlow.Infra.Logging;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource.Types;
 using SidereFlow.Playback;
 using SidereFlow.Playback.Audio;
 using SidereFlow.Playback.Decode;
@@ -78,22 +78,33 @@ public class PlayerCore
                 var audioAbsPath = Path.Combine(playlistPath, source.RelativePath);
                 var audioLyrics = AudioPlayer.FindPossibleLyrics(audioAbsPath);
                 string? useDevice = null;
-                foreach (var device in AudioPlayer.ScanDevices())
+                MediaPlayer? mediaPlayer = null;
+                foreach (var device in new string?[] { null }
+                             .Concat(AudioPlayer.ScanDevices().Where(name => !string.IsNullOrWhiteSpace(name))))
                 {
-                    if (device == null)
-                        continue;
                     useDevice = device;
+                    try
+                    {
+                        mediaPlayer = new MediaPlayer(
+                        filepath: audioAbsPath,
+                        pathLyrics: audioLyrics ?? [],
+                        device: useDevice,
+                        onAudioEnd: audioEndCallback,
+                        frameRender: videoFrameRender,
+                        disableVideo: source.Type != SourceType.Video);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Error($"SetMedia: Cannot use audio device <{device ?? "System default"}>. {ex}");
+                        useDevice = null;
+                        mediaPlayer = null;
+                        continue;
+                    }
                     break;
                 }
-                if (useDevice == null)
+                if (mediaPlayer == null)
                     throw new NotSupportedException("No audio devices found.");
-                var mediaPlayer = new MediaPlayer(
-                    filepath: audioAbsPath,
-                    pathLyrics: audioLyrics ?? [],
-                    device: useDevice,
-                    onAudioEnd: audioEndCallback,
-                    frameRender: videoFrameRender,
-                    disableVideo: source.Type != SourceType.Video);
+                logger.Info($"SetMedia: Using audio device <{useDevice ?? "System default"}>.");
                 media = mediaPlayer;
                 logger.Info($"SetMedia: Current player set to audio <{source.Filename}>.");
             }

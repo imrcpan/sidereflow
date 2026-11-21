@@ -9,8 +9,8 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SidereFlow.Desktop.Presentation.Base;
 using SidereFlow.Desktop.Presentation.Types;
-using SidereFlow.MediaLibrary;
-using SidereFlow.MediaLibrary.Types;
+using SidereFlow.MediaSource;
+using SidereFlow.MediaSource.Types;
 
 namespace SidereFlow.Desktop.Presentation.Windows;
 
@@ -100,7 +100,7 @@ public partial class WinPlaylistConfigViewModel : ViewModelBase
 
     public async Task Init()
     {
-        await Service.Instance.MediaManager.InitCompleteAsync();
+        await Service.Instance.MediaLibrary.InitCompleteAsync();
         UpdateConfigs();
     }
 
@@ -116,7 +116,7 @@ public partial class WinPlaylistConfigViewModel : ViewModelBase
     {
         try
         {
-            PlaylistConfigs = Service.Instance.MediaManager
+            PlaylistConfigs = Service.Instance.MediaLibrary
                 .PlaylistConfigs
                 .Select(x => new PlaylistConfigDisplay(x))
                 .ToArray();
@@ -165,7 +165,7 @@ public partial class WinPlaylistConfigViewModel : ViewModelBase
     {
         if (PlaylistConfigChosen.Value == null)
             return;
-        var media = Service.Instance.MediaManager;
+        var media = Service.Instance.MediaLibrary;
         if (string.IsNullOrWhiteSpace(InputName))
         {
             ShowErrorNote = true;
@@ -173,7 +173,7 @@ public partial class WinPlaylistConfigViewModel : ViewModelBase
             return;
         }
         if (InputName != PlaylistConfigChosen.Value.Name &&
-            media.IsPlaylistNameExist(InputName))
+            media.PlaylistNameExist(InputName))
         {
             ShowErrorNote = true;
             ErrorNote = "Name already exists.";
@@ -185,7 +185,7 @@ public partial class WinPlaylistConfigViewModel : ViewModelBase
         await media.PlaylistAddOrUpdateAsync(new PlaylistConfig()
         {
             Id = PlaylistConfigChosen.Value.Id,
-            Type = PlaylistConfigChosen.Value.Type,
+            DriverType = PlaylistConfigChosen.Value.DriverType,
             Name = InputName,
             Description = InputDescription,
             Path = InputPath,
@@ -214,7 +214,7 @@ public partial class WinPlaylistConfigViewModel : ViewModelBase
     {
         if (PlaylistConfigChosen.Value == null)
             return;
-        var media = Service.Instance.MediaManager;
+        var media = Service.Instance.MediaLibrary;
         await media.PlaylistDeleteAsync(PlaylistConfigChosen.Value.Id);
         Service.Instance.Event.OnPlaylistUpdate.Action();
         ShowDeletePage = false;

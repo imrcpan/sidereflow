@@ -8,7 +8,7 @@ using SidereFlow.Desktop.Services;
 using SidereFlow.Desktop.Settings;
 using SidereFlow.Infra.Logging;
 using SidereFlow.Infra.Performance;
-using SidereFlow.MediaLibrary;
+using SidereFlow.MediaSource;
 
 namespace SidereFlow.Desktop;
 
@@ -46,7 +46,7 @@ public class Service
         I18n = new I18nService();
         I18n.Init();
         var lang = I18n.AllLanguages();
-        MediaManager = new MediaManager("./data/data.db");
+        MediaLibrary = new MediaLibrary("./data/data.db");
         Gpu = new Gpu();
         _ = InitMediaManagerAsync();
         SettingStorage = new SettingStorage("./data/data.db");
@@ -64,9 +64,9 @@ public class Service
 
     private async Task InitMediaManagerAsync()
     {
-        await MediaManager.InitAsync();
+        await MediaLibrary.InitAsync();
 #if DEBUG
-        await MediaManager.AddTestConfigForDevAsync();
+        await MediaLibrary.AddDevConfigAsync();
 #endif
     }
 
@@ -92,7 +92,7 @@ public class Service
     public Event Event { get; }
     public Gpu Gpu { get; }
     public PlayerCore PlayerCore { get; }
-    public MediaManager MediaManager { get; }
+    public MediaLibrary MediaLibrary { get; }
     public I18nService I18n { get; }
     public BackgroundStore BackgroundStore { get; }
     public SettingStorage SettingStorage { get; }

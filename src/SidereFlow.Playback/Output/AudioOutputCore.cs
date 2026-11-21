@@ -46,7 +46,8 @@ internal class AudioOutputCore : IDisposable
                 callback = onAudioCallback,
                 userdata = IntPtr.Zero,
             };
-            deviceId = SDL.SDL_OpenAudioDevice(options.DeviceName, 0,
+            // SDL accepts null to select the current default output device.
+            deviceId = SDL.SDL_OpenAudioDevice(options.DeviceName!, 0,
                 ref providerSpec, out var matchedSpec, 0);
 
             if (deviceId == 0)
